@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Patch Windows command-injection vulnerabilities in the cross-spawn test-tooling dependency.
+- Remove the vulnerable cross-env/cross-spawn test launcher and run Vitest through Node directly, retaining warning suppression and Windows compatibility.
 
 - Refresh Recharts, Testing Library, Vitest, Vite, type definitions, and lint tooling with compatible fixes while preserving supported Node.js versions and security overrides. Thanks @dependabot.
 
