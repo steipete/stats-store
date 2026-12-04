@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Remove the vulnerable cross-env/cross-spawn test launcher and run Vitest through Node directly, retaining warning suppression and Windows compatibility.
+
+- Refresh Recharts, Testing Library, Vitest, Vite, type definitions, and lint tooling with compatible fixes while preserving supported Node.js versions and security overrides. Thanks @dependabot.
+
 - Refresh Supabase, Recharts, tailwind-merge, Testing Library user-event, Vitest, PostCSS, Oxfmt, and Oxlint with compatible updates while retaining the supported Node.js range. Thanks @dependabot. (#407)
 
 - Refuse upstream HTML from the appcast proxy while preserving plain-text XML feeds and sandboxing browser rendering with CSP and `nosniff`. Thanks @SebTardif. (#394)
