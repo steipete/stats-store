@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh Next.js, Supabase, Radix Tooltip, Recharts, test utilities, and build tooling while preserving supported Node.js versions and security overrides. Thanks @dependabot.
+
 - Remove the vulnerable cross-env/cross-spawn test launcher and run Vitest through Node directly, retaining warning suppression and Windows compatibility.
 
 - Refresh Recharts, Testing Library, Vitest, Vite, type definitions, and lint tooling with compatible fixes while preserving supported Node.js versions and security overrides. Thanks @dependabot.
