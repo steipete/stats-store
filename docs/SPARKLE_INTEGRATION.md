@@ -1,97 +1,34 @@
-# Sparkle Integration Guide
+# Direct telemetry
 
-This stats-store application provides an API endpoint to collect update statistics from macOS applications using the Sparkle framework.
+Use `POST /api/v1/ingest` for a custom JSON integration. For automatic collection, point Sparkle's `SUFeedURL` at the [appcast proxy](APPCAST_PROXY.md). Only the proxy serves XML.
 
-## API Endpoint
+## Request
 
-```
-POST https://stats.store/api/v1/ingest
-```
+[Register the bundle identifier](app-registration.md) first. This example uses the disposable test app from the database bootstrap.
 
-## Request Format
-
-The endpoint expects a JSON payload with the following structure:
-
-```json
-{
-  "bundleIdentifier": "com.company.appname", // Required
-  "appVersion": "2.1.0", // Optional
-  "osVersion": "14.2", // Optional
-  "cputype": "16777228", // Optional (16777228 = arm64, 16777223 = x86_64)
-  "ncpu": "8", // Optional
-  "lang": "en", // Optional
-  "model": "MacBookPro18,3", // Optional
-  "ramMB": "16384" // Optional
-}
+```sh
+curl -i http://localhost:3000/api/v1/ingest \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "bundleIdentifier": "com.mycompany.myawesomeapp",
+    "appVersion": "2.1.0",
+    "osVersion": "14.2",
+    "cputype": "16777228",
+    "ncpu": 8,
+    "lang": "en",
+    "model": "MacBookPro18,3",
+    "ramMB": "16384"
+  }'
 ```
 
-`bundleIdentifier` must be a non-empty string. Optional text fields accept strings or null. `ncpu` and `ramMB` accept whole non-negative integers (JSON numbers or numeric strings) up to 2,147,483,647; omitted, empty, and null values are stored as absent. Invalid fields are rejected before database access.
+Only `bundleIdentifier` is required. Use a non-empty string matching the registry exactly. Optional text fields accept strings or null. CPU codes `"16777228"` and `"16777223"` map to arm64 and x86_64. Core count and memory accept non-negative integers or decimal integer strings up to 2,147,483,647. Empty, omitted and null values are stored as absent.
 
-## Setting Up Your App
+By default, the server uses the first forwarded IP address, falling back to the real IP header or a shared unknown value. A supplied `ip` string takes precedence. Only the digest derived from that value and the UTC receipt date is stored. The day is fixed before reading the request body and querying the registry. See the [privacy and storage notes](architecture.md) before sending real data.
 
-1. **Register Your App**: First, ensure your app's bundle identifier is registered in the database:
-   - Access your Supabase dashboard
-   - Add your app to the `apps` table with its `bundle_identifier`
+## Responses
 
-2. **Send direct reports**: POST JSON from your own telemetry integration. Sparkle's `SUFeedURL` must point to an XML feed, not this endpoint. For automatic update-check collection, use [the appcast proxy](APPCAST_PROXY.md).
-
-3. **Privacy**: The API automatically hashes IP addresses with a daily salt for privacy. No personally identifiable information is stored.
-
-## Response Codes
-
-- `201 Created`: Report successfully received
-- `400 Bad Request`: Invalid JSON, missing/invalid fields, or an unknown bundle identifier
-- `500 Internal Server Error`: Database error
-
-## Example Integration
-
-For a custom Sparkle delegate implementation:
-
-```swift
-func updater(\_ updater: SPUUpdater, willCheckForUpdates: SPUUpdateCheck) {
-// Send stats to stats.store
-let statsURL = URL(string: "https://stats.store/api/v1/ingest")!
-var request = URLRequest(url: statsURL)
-request.httpMethod = "POST"
-request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-
-    let payload: [String: Any] = [
-        "bundleIdentifier": Bundle.main.bundleIdentifier ?? "",
-        "appVersion": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
-        "osVersion": ProcessInfo.processInfo.operatingSystemVersionString,
-        // Add other system info as needed
-    ]
-
-    request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
-
-    URLSession.shared.dataTask(with: request).resume()
-
-}
-```
-
-## Testing
-
-You can test the endpoint with curl:
-
-```bash
-curl -X POST https://stats.store/api/v1/ingest \
- -H "Content-Type: application/json" \
- -d '{
-"bundleIdentifier": "com.example.testapp",
-"appVersion": "1.0.0",
-"osVersion": "14.2"
-}'
-```
-
-## Data Collected
-
-The stats-store dashboard displays:
-
-- Unique users (based on hashed IPs)
-- Total update checks
-- OS version distribution
-- CPU architecture breakdown (Intel vs Apple Silicon)
-- Top device models
-- Installation trends over time
-
-All data is aggregated and anonymous.
+| Status | Meaning                                                                 |
+| ------ | ----------------------------------------------------------------------- |
+| 201    | The report was stored. The response is `{"message":"Report received"}`. |
+| 400    | Malformed JSON, invalid fields or an unknown bundle identifier.         |
+| 500    | Registry or storage failure, including a malformed database response.   |

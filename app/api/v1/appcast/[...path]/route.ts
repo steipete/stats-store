@@ -36,6 +36,7 @@ export async function GET(
   { params }: { params: Promise<{ path: string[] }> },
 ) {
   try {
+    const receivedAt = new Date();
     const appcastPath = (await params).path.join("/");
     const parsedUA = parseSparkleUserAgent(request.headers.get("user-agent"));
     const sparkleParams = Object.fromEntries(
@@ -65,7 +66,7 @@ export async function GET(
     let app: { id: string; appcast_base_url: string | null; source: AppIdSource } | undefined;
     for (const { source, value } of candidates) {
       if (!value) continue;
-      const query = supabase.from("apps").select("id, appcast_base_url, bundle_identifier");
+      const query = supabase.from("apps").select("id, appcast_base_url");
       const { data, error } = await (
         source === "bundleIdentifier"
           ? query.eq("bundle_identifier", value)
@@ -101,7 +102,7 @@ export async function GET(
       cpu_freq_mhz: parseTelemetryInteger(sparkleParams.cpuFreqMHz),
       cpu_subtype: sparkleParams.cpusubtype || null,
       cpu_type_raw: sparkleParams.cputype || null,
-      ...createReportIdentity(getRequestIp(request)),
+      ...createReportIdentity(getRequestIp(request), receivedAt),
       language: sparkleParams.lang || null,
       model_identifier: sparkleParams.model || null,
       os_version: sparkleParams.osVersion || null,

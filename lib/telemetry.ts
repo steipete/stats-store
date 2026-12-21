@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export function mapCpuTypeToArch(cputype?: string): string | undefined {
+export function mapCpuTypeToArch(cputype: string | null | undefined): string | undefined {
   if (!cputype) {
     return undefined;
   }
@@ -11,12 +11,6 @@ export function mapCpuTypeToArch(cputype?: string): string | undefined {
     return "x86_64";
   }
   return "unknown";
-}
-
-export function dailyIpHash(ip: string, date = new Date()): string {
-  return createHash("sha256")
-    .update(ip + date.toISOString().slice(0, 10))
-    .digest("hex");
 }
 
 export function parseTelemetryInteger(value: unknown): number | null {
@@ -34,10 +28,12 @@ export function getRequestIp(request: Pick<Request, "headers">): string {
   );
 }
 
-export function createReportIdentity(ip: string) {
-  const receivedAt = new Date();
+export function createReportIdentity(ip: string, receivedAt: Date) {
+  const timestamp = receivedAt.toISOString();
   return {
-    received_at: receivedAt.toISOString(),
-    ip_hash: dailyIpHash(ip, receivedAt),
+    received_at: timestamp,
+    ip_hash: createHash("sha256")
+      .update(ip + timestamp.slice(0, 10))
+      .digest("hex"),
   };
 }

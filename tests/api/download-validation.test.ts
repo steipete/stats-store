@@ -5,7 +5,6 @@ import { GET } from "@/app/download/[app]/route";
 const mocks = vi.hoisted(() => ({
   from: vi.fn(),
   filter: vi.fn(),
-  single: vi.fn(),
   maybeSingle: vi.fn(),
   fetch: vi.fn(),
 }));
@@ -15,7 +14,6 @@ vi.mock("@/lib/supabase/server", () => ({
 
 function appAt(url: string) {
   const result = { data: { id: "app-id", appcast_base_url: url }, error: null };
-  mocks.single.mockResolvedValue(result);
   mocks.maybeSingle.mockResolvedValue(result);
 }
 function download(app = "Fixture App") {
@@ -27,10 +25,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   const query = {
     select: vi.fn(() => query),
-    ilike: vi.fn(() => query),
-    eq: vi.fn(() => query),
     filter: mocks.filter,
-    single: mocks.single,
     maybeSingle: mocks.maybeSingle,
   };
   mocks.filter.mockReturnValue(query);
@@ -50,7 +45,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("download app and GitHub URL matching", () => {
+  it("returns 404 when neither name nor bundle identifier matches", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: null, error: null });
+    const response = await download();
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "App not found" });
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
   it.each([
+    "https://example.com/appcast.xml",
     "https://notgithub.com/owner/repo",
     "https://example.com/github.com/owner/repo",
     "https://github.com.evil.test/owner/repo",
@@ -145,7 +149,6 @@ describe("download app and GitHub URL matching", () => {
   });
 
   it("falls back to a case-insensitive literal bundle identifier", async () => {
-    mocks.single.mockResolvedValueOnce({ data: null, error: null });
     mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
     expect((await download("com.Example.App")).status).toBe(307);
     expect(mocks.filter).toHaveBeenLastCalledWith(
@@ -157,7 +160,6 @@ describe("download app and GitHub URL matching", () => {
 
   it("reports database failures instead of claiming the app is missing", async () => {
     const result = { data: null, error: { message: "Database unavailable" } };
-    mocks.single.mockResolvedValue(result);
     mocks.maybeSingle.mockResolvedValue(result);
     expect((await download()).status).toBe(500);
     expect(mocks.fetch).not.toHaveBeenCalled();
