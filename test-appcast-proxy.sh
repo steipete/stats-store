@@ -47,16 +47,6 @@ curl -X GET "http://localhost:3000/api/v1/appcast/appcast.xml?appName=UnknownApp
 # Test 6: Missing User-Agent and params (should fail)
 echo -e "\n\n6. Testing missing User-Agent and params (should return 400):"
 curl -X GET "http://localhost:3000/api/v1/appcast/appcast.xml" \
+  -H "User-Agent:" \
   -H "Accept: application/xml" \
   -w "\nHTTP Status: %{http_code}\n"
-
-echo -e "\n\nURL patterns that will be generated:"
-echo "===================================="
-echo "GitHub: https://github.com/owner/repo -> https://raw.githubusercontent.com/owner/repo/refs/heads/main/appcast.xml"
-echo "Direct: https://example.com/updates -> https://example.com/updates/appcast.xml"
-echo "Direct: mydomain.com -> https://mydomain.com/appcast.xml"
-
-echo -e "\n\nUser-Agent parsing examples:"
-echo "============================"
-echo "MyApp/2.1.3 Sparkle/2.0.0 -> appName: MyApp, appVersion: 2.1.3, sparkleVersion: 2.0.0"
-echo "MyApp/2.1.3 -> appName: MyApp, appVersion: 2.1.3, sparkleVersion: undefined"

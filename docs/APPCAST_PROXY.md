@@ -1,15 +1,4 @@
-# Appcast Proxy Feature
-
-Stats Store can act as a proxy for your Sparkle appcast feeds, allowing you to capture telemetry data while serving update information to your users.
-
-## How it Works
-
-1. Configure your app's appcast base URL in the database
-2. Point Sparkle to the Stats Store proxy URL instead of your actual appcast
-3. When Sparkle checks for updates, Stats Store:
-   - Captures telemetry data from the request
-   - Fetches the actual appcast from your configured URL
-   - Returns the appcast to Sparkle when the document is XML
+# Sparkle appcast proxy
 
 The proxy refuses an upstream HTML page instead of serving that page from the stats.store origin. A feed whose server labels XML as `text/plain` or `application/octet-stream`, which is what GitHub raw does, is returned as `application/xml`. Successful responses set `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox; default-src 'none'` so XML content cannot execute scripts when opened in a browser.
 
@@ -64,19 +53,11 @@ https://stats.store/api/v1/appcast/appcast-prerelease.xml
 - Input: `mydomain.com`
 - Proxy converts to: `https://mydomain.com/[appcast-file]`
 
-### Smart .xml Handling
-
-The proxy intelligently handles cases where:
-
-- The base URL already includes the `.xml` file - it won't add it again
-- A direct stable `.xml` URL has a custom filename - default `/appcast.xml` clients still receive that configured URL
-- A stored known unstable filename would otherwise be served to a stable client - default `/appcast.xml` requests fetch sibling `appcast.xml`
-- You're requesting a different appcast file (e.g., `appcast-beta.xml`) - it will replace the filename
-- The base URL is a folder - it will append the requested appcast filename
+For other requested channels, replace the configured XML filename with the requested path. For folders, append the requested path.
 
 ## Testing
 
-Use the provided test script:
+Run the [HTTP checks](../tests/README.md) against a local server with a disposable registry. Successful requests write telemetry.
 
 ```bash
 ./test-appcast-proxy.sh
@@ -102,31 +83,14 @@ GET /api/v1/appcast/appcast.xml
 User-Agent: MyApp/2.1.3 Sparkle/2.0.0
 ```
 
-**Important:** The proxy now intelligently handles both cases:
-
-1. **With parameters**: Uses `bundleIdentifier` or `appName` from query params
-2. **Without parameters**: Extracts app name and version from the User-Agent header
-3. **Fallback chain**: bundleIdentifier → appName (params) → appName (User-Agent)
-
-This ensures that even "naked" requests (which are the majority) can be properly identified and served the correct appcast.
+The registry lookup tries the bundle identifier, then the explicit app name, then the name from the User-Agent. The version comes from `appVersion`, `bundleShortVersionString`, `bundleVersion` or the User-Agent, in that order.
 
 ## Troubleshooting
 
-### 400 Bad Request Error
-
-This now only occurs when the app cannot be identified at all. Check that:
-
-1. The User-Agent header is being sent by Sparkle (it should always be present)
-2. The app name in the User-Agent matches a registered app's display_name or name
-3. If using custom networking, ensure the User-Agent header is preserved
-
-### 404 Not Found Error
-
-This occurs when:
-
-1. The app identifier doesn't match any registered app in the database
-2. The app doesn't have an `appcast_base_url` configured
-3. Check that the app's `display_name` column matches what Sparkle sends
+- **400** means there was no usable identifier. Preserve the Sparkle User-Agent when using custom networking.
+- **404** means the app is unknown or has no upstream URL. Check the registered `display_name`, `name` and `appcast_base_url`.
+- **500** indicates a registry or transport error.
+- **502** means the upstream returned a non-success status or unsupported content.
 
 ## Telemetry delivery
 

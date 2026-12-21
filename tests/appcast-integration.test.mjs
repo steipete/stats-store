@@ -1,12 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Integration tests for the appcast proxy endpoint
- * Run with: node tests/appcast-integration.test.mjs
- *
- * This complements the Vitest unit tests by testing the actual HTTP endpoint
- */
-
 import assert from "node:assert";
 import { describe, test } from "node:test";
 
@@ -57,11 +50,6 @@ void describe("Appcast Proxy Integration Tests", () => {
       },
     );
 
-    console.log("Test 1 - Full parameters:", {
-      contentType: result.headers["content-type"],
-      status: result.status,
-    });
-
     assert.strictEqual(result.status, 200, "Should return 200 OK");
     assert.ok(result.headers["content-type"]?.includes("xml"), "Should return XML content");
   });
@@ -74,11 +62,6 @@ void describe("Appcast Proxy Integration Tests", () => {
         "User-Agent": "Vibe Tunnel/1.2.0 Sparkle/2.0.0",
       },
     );
-
-    console.log("Test 2 - Only User-Agent:", {
-      contentType: result.headers["content-type"],
-      status: result.status,
-    });
 
     assert.strictEqual(result.status, 200, "Should return 200 OK with just User-Agent");
   });
@@ -101,20 +84,11 @@ void describe("Appcast Proxy Integration Tests", () => {
       },
     );
 
-    console.log("Test 3 - Legacy bundleIdentifier:", {
-      status: result.status,
-    });
-
     assert.strictEqual(result.status, 200, "Should support legacy bundleIdentifier");
   });
 
   void test("should return 400 when no identification provided", async () => {
     const result = await fetchAppcast("appcast.xml", {}, {});
-
-    console.log("Test 4 - No identification:", {
-      body: result.body,
-      status: result.status,
-    });
 
     assert.strictEqual(result.status, 400, "Should return 400 Bad Request");
     assert.ok(result.body.includes("Missing app identifier"), "Should indicate missing identifier");
@@ -131,10 +105,6 @@ void describe("Appcast Proxy Integration Tests", () => {
         "User-Agent": "UnknownApp/1.0 Sparkle/2.0.0",
       },
     );
-
-    console.log("Test 5 - Unknown app:", {
-      status: result.status,
-    });
 
     assert.strictEqual(result.status, 404, "Should return 404 for unknown app");
   });
@@ -156,19 +126,10 @@ void describe("Appcast Proxy Integration Tests", () => {
         },
       );
 
-      console.log(`Test 6 - User-Agent "${userAgent}":`, {
-        status: result.status,
-      });
-
-      // Note: These will fail against a real server unless the apps exist
-      // In production, you'd mock the server or use test data
+      assert.ok(
+        [200, 404].includes(result.status),
+        `Expected a registry lookup for ${userAgent}, got ${result.status}`,
+      );
     }
   });
 });
-
-// Run tests if this file is executed directly
-if (import.meta.url === `file://${process.argv[1]}`) {
-  console.log("Running appcast proxy integration tests...");
-  console.log("Base URL:", BASE_URL);
-  console.log("=".repeat(50));
-}
