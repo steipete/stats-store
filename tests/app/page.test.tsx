@@ -1,264 +1,87 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createMockSupabaseClient, createMockSupabaseWithError } from "@/tests/utils/supabase-mock";
-import {
-  generateDailyCountsData,
-  mockApps,
-  mockCpuDistribution,
-  mockOsDistribution,
-  mockTopModels,
-} from "@/tests/utils/test-data";
+import { render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import Page from "@/app/page";
+import { getDashboardData } from "@/lib/dashboard/get-dashboard-data";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createMockSupabaseClient } from "@/tests/utils/supabase-mock";
 
-// Mock the Supabase server module
-vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServerClient: vi.fn(),
+vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn() }));
+vi.mock("@/hooks/use-realtime-stats", () => ({
+  useRealtimeStats: () => ({ isConnected: false, realtimeEvents: [] }),
 }));
 
-describe("Dashboard Page", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+beforeEach(() => vi.clearAllMocks());
+
+it("normalizes the range once for both RPC parameter conventions and keeps activity at seven days", async () => {
+  const client = createMockSupabaseClient();
+  vi.mocked(createSupabaseServerClient).mockReturnValue(client);
+  const app = "0194b560-0000-7000-8000-123456789abc";
+  await Page({ searchParams: Promise.resolve({ app, from: "2025-12-20", to: "2025-12-01" }) });
+  const from = "2025-12-01T00:00:00.000Z";
+  const to = "2025-12-20T00:00:00.000Z";
+  const day = { app_id_filter: app, start_date_filter: from, end_date_filter: to };
+  const range = { p_app_id_filter: app, p_start_date_filter: from, p_end_date_filter: to };
+  expect(client.from).toHaveBeenCalledWith("apps");
+  expect(client.rpc).toHaveBeenCalledWith("get_latest_app_version", day);
+  expect(client.rpc).toHaveBeenCalledWith("get_daily_report_counts", day, { count: "exact" });
+  for (const name of [
+    "get_report_counts",
+    "get_os_version_distribution",
+    "get_cpu_architecture_distribution",
+    "get_ram_distribution",
+    "get_cpu_cores_distribution",
+  ]) {
+    expect(client.rpc).toHaveBeenCalledWith(name, range);
+  }
+  for (const name of ["get_top_models", "get_language_distribution"]) {
+    expect(client.rpc).toHaveBeenCalledWith(name, { ...range, p_limit_count: 10 });
+  }
+  expect(client.rpc).toHaveBeenCalledWith(
+    "get_version_adoption_timeline",
+    { ...range, p_top_versions: 5 },
+    { count: "exact" },
+  );
+  expect(client.rpc).toHaveBeenCalledWith("get_hourly_activity_pattern", {
+    ...range,
+    p_start_date_filter: "2025-12-14T00:00:00.000Z",
   });
+});
 
-  it("fetches all required data successfully", async () => {
-    const mockClient = createMockSupabaseClient({
-      apps: mockApps,
-      cpu_distribution: mockCpuDistribution,
-      daily_counts: generateDailyCountsData(30),
-      latest_version: "2.0.0",
-      os_distribution: mockOsDistribution,
-      reports: Array(50)
-        .fill(null)
-        .map((_, i) => ({
-          ip_hash: `hash${i}`,
-          received_at: new Date().toISOString(),
-        })),
-      top_models: mockTopModels,
-    });
-
-    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
-    vi.mocked(createSupabaseServerClient).mockReturnValue(mockClient);
-
-    // Import and call the page to trigger data fetching
-    const Page = (await import("@/app/page")).default;
-    await Page({ searchParams: Promise.resolve({}) });
-
-    // Verify correct queries are made
-    expect(mockClient.from).toHaveBeenCalledWith("apps");
-    expect(mockClient.rpc).toHaveBeenCalledWith("get_report_counts", expect.any(Object));
-    expect(mockClient.rpc).toHaveBeenCalledWith("get_daily_report_counts", expect.any(Object), {
-      count: "exact",
-    });
-    expect(mockClient.rpc).toHaveBeenCalledWith("get_os_version_distribution", expect.any(Object));
-    expect(mockClient.rpc).toHaveBeenCalledWith(
-      "get_cpu_architecture_distribution",
-      expect.any(Object),
-    );
-    expect(mockClient.rpc).toHaveBeenCalledWith("get_top_models", expect.any(Object));
-    expect(mockClient.rpc).toHaveBeenCalledWith("get_latest_app_version", expect.any(Object));
-  }, 15000);
-
-  it("handles app filtering correctly", async () => {
-    const mockClient = createMockSupabaseClient({
-      apps: mockApps,
-      cpu_distribution: [],
-      daily_counts: [],
-      os_distribution: [],
-      reports: [],
-      top_models: [],
-    });
-
-    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
-    vi.mocked(createSupabaseServerClient).mockReturnValue(mockClient);
-
-    // Test that the eq method is called with correct app_id
-    const reportsQuery = mockClient.from("reports").select("*");
-    expect(reportsQuery.eq).toBeDefined();
+it("converts each aggregate into the chart labels and numeric series the dashboard consumes", async () => {
+  vi.mocked(createSupabaseServerClient).mockReturnValue(createMockSupabaseClient());
+  const data = await getDashboardData("all", undefined);
+  expect(data).toMatchObject({
+    kpis: { unique_installs: 3, reports_this_period: 4, latest_version: "2.0.0" },
+    os_breakdown: [{ name: "macOS 14.0", Users: 3 }],
+    cpu_breakdown: [{ name: "Intel", Users: 1 }],
+    language_breakdown: [{ name: "en", Users: 3 }],
+    ram_breakdown: [{ name: "8 GB", Users: 2 }],
+    cpu_cores_breakdown: [{ name: "8 cores", Users: 1 }],
+    top_models: [{ model: "Macmini9,1", count: 2 }],
+    hourly_activity: [{ hour: "12:00", Activity: 1.5 }],
   });
+  expect(data.reports_timeseries).toHaveLength(30);
+  expect(data.reports_timeseries.every((row) => row.Reports === 0)).toBe(true);
+});
 
-  it("handles date range filtering correctly", async () => {
-    const mockClient = createMockSupabaseClient({
-      apps: mockApps,
-      cpu_distribution: [],
-      daily_counts: [],
-      os_distribution: [],
-      reports: [],
-      top_models: [],
-    });
+it("renders real results and the empty version panel for invalid date filters", async () => {
+  vi.mocked(createSupabaseServerClient).mockReturnValue(createMockSupabaseClient());
+  render(await Page({ searchParams: Promise.resolve({ from: "invalid", to: "invalid" }) }));
+  expect(screen.getByRole("cell", { name: "Macmini9,1" })).toBeInTheDocument();
+  expect(screen.getByText("2.0.0")).toBeInTheDocument();
+  expect(screen.getByText("No data for selected period.")).toBeInTheDocument();
+});
 
-    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
-    vi.mocked(createSupabaseServerClient).mockReturnValue(mockClient);
-
-    // Test that date filters are applied
-    const reportsQuery = mockClient.from("reports").select("*");
-    expect(reportsQuery.gte).toBeDefined();
-    expect(reportsQuery.lte).toBeDefined();
-  });
-
-  it("handles database errors gracefully", async () => {
-    const mockClient = createMockSupabaseWithError({
-      message: "Database connection failed",
-    });
-
-    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
-    vi.mocked(createSupabaseServerClient).mockReturnValue(mockClient);
-
-    // Verify error handling
-    expect(mockClient.from).toBeDefined();
-    expect(mockClient.rpc).toBeDefined();
-  });
-
-  it("handles empty data gracefully", async () => {
-    const mockClient = createMockSupabaseClient({
-      apps: [],
-      cpu_distribution: [],
-      daily_counts: [],
-      os_distribution: [],
-      reports: [],
-      top_models: [],
-    });
-
-    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
-    vi.mocked(createSupabaseServerClient).mockReturnValue(mockClient);
-
-    // Verify empty data is handled
-    const appsResult = await mockClient.from("apps").select("id, name").order("name");
-    expect(appsResult.data).toEqual([]);
-    expect(appsResult.error).toBeNull();
-  });
-
-  it("calculates unique installs correctly", async () => {
-    const mockReports = [
-      { ip_hash: "hash1", received_at: new Date().toISOString() },
-      { ip_hash: "hash1", received_at: new Date().toISOString() }, // Duplicate
-      { ip_hash: "hash2", received_at: new Date().toISOString() },
-      { ip_hash: "hash3", received_at: new Date().toISOString() },
-    ];
-
-    const mockClient = createMockSupabaseClient({
-      apps: mockApps,
-      reports: mockReports,
-    });
-
-    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
-    vi.mocked(createSupabaseServerClient).mockReturnValue(mockClient);
-
-    // Get reports and calculate unique IPs
-    const query = mockClient.from("reports").select("ip_hash");
-    const result = await query;
-    const uniqueIps = new Set(result.data?.map((r: { ip_hash: string }) => r.ip_hash));
-
-    expect(uniqueIps.size).toBe(3); // Hash1, hash2, hash3
-    expect(result.data?.length).toBe(4); // Total reports
-  });
-
-  it("fetches all RPC endpoints with correct parameters", async () => {
-    const mockClient = createMockSupabaseClient({
-      apps: mockApps,
-      cpu_distribution: mockCpuDistribution,
-      daily_counts: generateDailyCountsData(30),
-      latest_version: "1.2.3",
-      os_distribution: mockOsDistribution,
-      reports: [],
-      top_models: mockTopModels,
-    });
-
-    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
-    vi.mocked(createSupabaseServerClient).mockReturnValue(mockClient);
-
-    // Import and call the page to trigger data fetching
-    const Page = (await import("@/app/page")).default;
-    await Page({ searchParams: Promise.resolve({}) });
-
-    // Verify RPC calls were made (order may vary)
-    const rpcCalls = (mockClient.rpc as unknown as { mock: { calls: unknown[][] } }).mock.calls;
-    const rpcNames = rpcCalls.map((call) => call[0] as string);
-
-    expect(rpcNames).toContain("get_daily_report_counts");
-    expect(rpcNames).toContain("get_os_version_distribution");
-    expect(rpcNames).toContain("get_cpu_architecture_distribution");
-    expect(rpcNames).toContain("get_top_models");
-    expect(rpcNames).toContain("get_latest_app_version");
-
-    // Verify each call has the correct parameters structure
-    const normalizedRpcParams = rpcCalls
-      .map((call) => {
-        const [name, params] = call as [string, Record<string, unknown>];
-        if (!name.startsWith("get_")) {
-          return undefined;
-        }
-
-        const usesPrefixedParams =
-          "p_app_id_filter" in params ||
-          "p_start_date_filter" in params ||
-          "p_end_date_filter" in params;
-
-        return usesPrefixedParams
-          ? {
-              appId: params.p_app_id_filter,
-              endDate: params.p_end_date_filter,
-              limit: params.p_limit_count,
-              startDate: params.p_start_date_filter,
-            }
-          : {
-              appId: params.app_id_filter,
-              endDate: params.end_date_filter,
-              limit: params.limit_count,
-              startDate: params.start_date_filter,
-            };
-      })
-      .filter((params): params is Record<string, unknown> => params !== undefined);
-
-    expect(normalizedRpcParams.length).toBeGreaterThan(0);
-    for (const params of normalizedRpcParams) {
-      expect(params).toMatchObject({
-        appId: null,
-        endDate: expect.any(String),
-        startDate: expect.any(String),
-      });
-      expect(
-        params.limit === undefined || (typeof params.limit === "number" && params.limit > 0),
-      ).toBe(true);
-    }
-  });
-
-  it("ignores invalid date query params", async () => {
-    const mockClient = createMockSupabaseClient({
-      apps: mockApps,
-      reports: [],
-    });
-
-    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
-    vi.mocked(createSupabaseServerClient).mockReturnValue(mockClient);
-
-    const Page = (await import("@/app/page")).default;
-    await expect(
-      Page({ searchParams: Promise.resolve({ from: "not-a-date", to: "also-not-a-date" }) }),
-    ).resolves.toBeDefined();
-  });
-
-  it("normalizes reversed date ranges (from > to)", async () => {
-    const mockClient = createMockSupabaseClient({
-      apps: mockApps,
-      reports: [],
-    });
-
-    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
-    vi.mocked(createSupabaseServerClient).mockReturnValue(mockClient);
-
-    const Page = (await import("@/app/page")).default;
-    await Page({ searchParams: Promise.resolve({ from: "2025-12-20", to: "2025-12-01" }) });
-
-    const rpcCalls = (mockClient.rpc as unknown as { mock: { calls: unknown[][] } }).mock.calls;
-    const dailyCounts = rpcCalls.find((call) => call[0] === "get_daily_report_counts") as
-      | [string, { start_date_filter: string; end_date_filter: string }]
-      | undefined;
-
-    expect(dailyCounts).toBeDefined();
-    if (!dailyCounts) {
-      throw new Error("Missing get_daily_report_counts rpc call");
-    }
-    const [, params] = dailyCounts;
-    expect(new Date(params.start_date_filter).getTime()).toBeLessThanOrEqual(
-      new Date(params.end_date_filter).getTime(),
-    );
-  });
+it("renders per-section errors without treating failed queries as empty results", async () => {
+  vi.mocked(createSupabaseServerClient).mockReturnValue(
+    createMockSupabaseClient({ error: "Unavailable" }),
+  );
+  render(await Page({}));
+  expect(screen.getByText("Could not load app list.")).toBeInTheDocument();
+  expect(screen.getByText("Could not load report data.")).toBeInTheDocument();
+  expect(screen.getByText("Could not load CPU architecture data.")).toBeInTheDocument();
+  expect(screen.getByText("Could not load OS distribution.")).toBeInTheDocument();
+  expect(screen.getByText("Could not load top models data.")).toBeInTheDocument();
+  expect(screen.getAllByText("Error")).toHaveLength(3);
+  expect(screen.queryByText("No data for selected period.")).not.toBeInTheDocument();
 });

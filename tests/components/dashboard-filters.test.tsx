@@ -182,78 +182,35 @@ describe("DashboardFilters", () => {
     });
   });
 
-  describe("styling and layout", () => {
-    it("applies responsive grid layout", () => {
-      const { container } = render(<DashboardFilters apps={mockApps} currentAppId="all" />);
-
-      const grid = container.firstChild;
-      expect(grid).toHaveClass("grid", "grid-cols-1", "md:grid-cols-2", "gap-3");
-    });
-
-    it("applies correct styling to inputs", () => {
-      const { container } = render(<DashboardFilters apps={mockApps} currentAppId="all" />);
-
-      const selectWrapper = container.querySelector(".relative.w-full");
-      expect(selectWrapper).toHaveClass("rounded-md", "border", "bg-input");
-    });
-
-    it("applies error styling when there is an error", () => {
-      render(<DashboardFilters apps={undefined} currentAppId="all" appsError="Error loading" />);
-
-      const errorDiv = screen.getByText("Error loading").parentElement;
-      expect(errorDiv).toHaveClass(
-        "border-destructive/50",
-        "bg-destructive/10",
-        "text-destructive",
-      );
-    });
-
-    it("shows chevron icon in select", () => {
-      const { container } = render(<DashboardFilters apps={mockApps} currentAppId="all" />);
-
-      const chevron = container.querySelector(".h-4.w-4.text-muted-foreground");
-      expect(chevron).toBeInTheDocument();
-    });
+  it("collapses an empty end to one day and clears both dates when start is removed", () => {
+    mockSearchParams.set("app", "2");
+    render(
+      <DashboardFilters
+        apps={mockApps}
+        currentAppId="2"
+        currentDateRange={{ from: "2024-01-01", to: "2024-01-31" }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "" } });
+    expectLastPushParams(mockPush, { app: "2", from: "2024-01-01", to: "2024-01-01" });
+    expect(screen.getByLabelText("To")).toHaveValue("2024-01-01");
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "" } });
+    expectLastPushParams(mockPush, { app: "2", from: undefined, to: undefined });
+    expect(screen.getByLabelText("To")).toHaveValue("");
   });
 
-  describe("complex scenarios", () => {
-    it("handles all props together", () => {
-      const dateRange = {
-        from: "2024-01-01",
-        to: "2024-01-31",
-      };
-
-      render(<DashboardFilters apps={mockApps} currentAppId="2" currentDateRange={dateRange} />);
-
-      const select = screen.getByRole("combobox") as HTMLSelectElement;
-      expect(select.value).toBe("2");
-      expect(screen.getByLabelText(/from/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/to/i)).toBeInTheDocument();
-    });
-
-    it("maintains filter state across interactions", async () => {
-      const user = userEvent.setup();
-      mockSearchParams.set("from", "2024-01-01");
-      mockSearchParams.set("to", "2024-01-31");
-      mockSearchParams.set("app", "1");
-
-      render(<DashboardFilters apps={mockApps} currentAppId="1" />);
-
-      // Change app
-      const select = screen.getByRole("combobox");
-      await user.selectOptions(select, "2");
-
-      // Should preserve date params
-      expect(mockPush).toHaveBeenCalledTimes(1);
-      expectLastPushParams(mockPush, { app: "2", from: "2024-01-01", to: "2024-01-31" });
-    });
-
-    it("handles empty apps array with error", () => {
-      render(<DashboardFilters apps={[]} currentAppId="all" appsError="No apps configured" />);
-
-      // Error should take precedence
-      expect(screen.getByText("No apps configured")).toBeInTheDocument();
-      expect(screen.queryByText("No applications found.")).not.toBeInTheDocument();
-    });
+  it("initializes an empty range from the end date and follows navigation", () => {
+    const { rerender } = render(<DashboardFilters apps={mockApps} currentAppId="all" />);
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2024-02-29" } });
+    expectLastPushParams(mockPush, { from: "2024-02-29", to: "2024-02-29" });
+    rerender(
+      <DashboardFilters
+        apps={mockApps}
+        currentAppId="all"
+        currentDateRange={{ from: "2024-01-01", to: "2024-02-01" }}
+      />,
+    );
+    expect(screen.getByLabelText("From")).toHaveValue("2024-01-01");
+    expect(screen.getByLabelText("To")).toHaveValue("2024-02-01");
   });
 });
