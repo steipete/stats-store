@@ -1,50 +1,39 @@
 "use client";
 
+import type { DashboardData } from "@/lib/dashboard/get-dashboard-data";
 import { useId } from "react";
 import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import { useElementSize } from "@/hooks/use-element-size";
-import { valueFormatter } from "@/lib/formatters";
-import {
-  chartAxisTick,
-  chartTooltipContentStyle,
-  chartTooltipItemStyle,
-  chartTooltipLabelStyle,
-  resolveSeriesColor,
-  toNumber,
-} from "@/lib/chart-theme";
+import { chartTooltip, seriesColor, chartAxis, formatChartValue } from "@/lib/chart-theme";
 import { cn } from "@/lib/utils";
 
-export interface ClientLineChartProps<T extends object = Record<string, unknown>> {
+type SeriesPoint = DashboardData[
+  | "reports_timeseries"
+  | "hourly_activity"
+  | "version_adoption"][number];
+
+interface ClientLineChartProps {
   className?: string;
-  data: T[];
-  index: string;
+  data: SeriesPoint[];
+  index: "date" | "hour";
   categories: string[];
-  colors?: string[];
-  showAnimation?: boolean;
   yAxisWidth?: number;
 }
 
-export function ClientLineChart<T extends object = Record<string, unknown>>({
+export function ClientLineChart({
   className,
   data,
   index,
   categories,
-  colors,
-  showAnimation = true,
   yAxisWidth = 48,
-}: ClientLineChartProps<T>) {
+}: ClientLineChartProps) {
   const gradientId = useId();
-  const { ref, size } = useElementSize<HTMLDivElement>();
-  const isReady = size.width > 0 && size.height > 0;
+  const { ref, size } = useElementSize();
 
   return (
     <div ref={ref} className={cn("w-full", className)} data-testid="line-chart">
-      {isReady ? (
-        <AreaChart
-          width={size.width}
-          height={size.height}
-          data={data as unknown as Record<string, unknown>[]}
-        >
+      {size ? (
+        <AreaChart {...size} data={data}>
           <defs>
             {categories.map((category, seriesIndex) => (
               <linearGradient
@@ -55,41 +44,22 @@ export function ClientLineChart<T extends object = Record<string, unknown>>({
                 x2="0"
                 y2="1"
               >
-                <stop
-                  offset="0%"
-                  stopColor={resolveSeriesColor(colors, seriesIndex)}
-                  stopOpacity={0.28}
-                />
-                <stop
-                  offset="100%"
-                  stopColor={resolveSeriesColor(colors, seriesIndex)}
-                  stopOpacity={0}
-                />
+                <stop offset="0%" stopColor={seriesColor(seriesIndex)} stopOpacity={0.28} />
+                <stop offset="100%" stopColor={seriesColor(seriesIndex)} stopOpacity={0} />
               </linearGradient>
             ))}
           </defs>
           <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
           <XAxis
             dataKey={index}
-            tickLine={false}
-            axisLine={false}
+            {...chartAxis}
             tickMargin={8}
             minTickGap={32}
             interval="preserveStartEnd"
-            tick={chartAxisTick}
           />
-          <YAxis
-            width={yAxisWidth}
-            tickLine={false}
-            axisLine={false}
-            tick={chartAxisTick}
-            tickFormatter={(v) => valueFormatter(toNumber(v))}
-          />
+          <YAxis width={yAxisWidth} {...chartAxis} tickFormatter={formatChartValue} />
           <Tooltip
-            formatter={(v) => valueFormatter(toNumber(v))}
-            contentStyle={chartTooltipContentStyle}
-            labelStyle={chartTooltipLabelStyle}
-            itemStyle={chartTooltipItemStyle}
+            {...chartTooltip}
             cursor={{ stroke: "var(--muted-foreground)", strokeDasharray: "3 3" }}
           />
           {categories.map((category, seriesIndex) => (
@@ -97,12 +67,12 @@ export function ClientLineChart<T extends object = Record<string, unknown>>({
               key={category}
               type="monotone"
               dataKey={category}
-              stroke={resolveSeriesColor(colors, seriesIndex)}
+              stroke={seriesColor(seriesIndex)}
               strokeWidth={1.75}
               fill={`url(#${gradientId}-${seriesIndex})`}
               dot={false}
               activeDot={{ r: 3, strokeWidth: 0 }}
-              isAnimationActive={showAnimation}
+              isAnimationActive
             />
           ))}
         </AreaChart>

@@ -1,8 +1,5 @@
+import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
-
-if (typeof globalThis.HTMLElement !== "undefined") {
-  await import("@testing-library/jest-dom");
-}
 
 if (typeof globalThis.ResizeObserver === "undefined") {
   class ResizeObserver {
@@ -11,7 +8,6 @@ if (typeof globalThis.ResizeObserver === "undefined") {
     disconnect() {}
   }
 
-  // @ts-expect-error - runtime polyfill for tests
   globalThis.ResizeObserver = ResizeObserver;
 }
 

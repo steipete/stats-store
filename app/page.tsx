@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { CardStatusDisplay } from "@/components/card-status-display";
 import { ChartCard } from "@/components/chart-card";
 import { ClientBarChart } from "@/components/client-bar-chart";
 import { ClientDonutChart } from "@/components/client-donut-chart";
@@ -60,16 +59,6 @@ export default async function DashboardPage({
     to: parseDateParameter(params?.to),
   });
   const data = await getDashboardData(selectedAppId, dateRange);
-  const showReportsChart = !data.reports_timeseries_error && data.reports_timeseries.length > 0;
-  const showOsChart = !data.os_breakdown_error && data.os_breakdown.length > 0;
-  const showCpuChart = !data.cpu_breakdown_error && data.cpu_breakdown.length > 0;
-  const showTopModelsTable = !data.top_models_error && data.top_models.length > 0;
-  const showLanguageChart = !data.language_breakdown_error && data.language_breakdown.length > 0;
-  const showRamChart = !data.ram_breakdown_error && data.ram_breakdown.length > 0;
-  const showCpuCoresChart = !data.cpu_cores_breakdown_error && data.cpu_cores_breakdown.length > 0;
-  const showVersionAdoptionChart = !data.version_adoption_error && data.version_adoption.length > 0;
-  const showHourlyActivityChart = !data.hourly_activity_error && data.hourly_activity.length > 0;
-
   const rangeLabel = formatDateRange(dateRange);
 
   return (
@@ -148,23 +137,16 @@ export default async function DashboardPage({
                 title="Reports over time"
                 note={`${rangeLabel} · ${data.chart_bucket_days === 1 ? "Daily totals" : `Up to ${data.chart_bucket_days}-day totals`}`}
                 className="lg:col-span-12"
+                error={data.reports_timeseries_error}
+                empty={data.reports_timeseries.length === 0}
+                height="h-80"
               >
-                {showReportsChart ? (
-                  <ClientLineChart
-                    className="h-80"
-                    data={data.reports_timeseries}
-                    index="date"
-                    categories={["Reports"]}
-                    yAxisWidth={48}
-                    showAnimation
-                  />
-                ) : (
-                  <CardStatusDisplay
-                    error={data.reports_timeseries_error}
-                    noData={!data.reports_timeseries_error && data.reports_timeseries.length === 0}
-                    minHeightClassName="h-80"
-                  />
-                )}
+                <ClientLineChart
+                  className="h-80"
+                  data={data.reports_timeseries}
+                  index="date"
+                  categories={["Reports"]}
+                />
               </ChartCard>
 
               <ChartCard
@@ -176,180 +158,137 @@ export default async function DashboardPage({
                     : "Daily client counts"
                 }
                 className="lg:col-span-7"
+                error={data.version_adoption_error}
+                empty={data.version_adoption.length === 0}
+                height="h-72"
               >
-                {showVersionAdoptionChart ? (
-                  <ClientLineChart
-                    className="h-72"
-                    data={data.version_adoption}
-                    index="date"
-                    categories={[
-                      ...new Set(
-                        data.version_adoption.flatMap((d) =>
-                          Object.keys(d).filter((k) => k !== "date"),
-                        ),
-                      ),
-                    ]}
-                    yAxisWidth={48}
-                    showAnimation
-                  />
-                ) : (
-                  <CardStatusDisplay
-                    error={data.version_adoption_error}
-                    noData={!data.version_adoption_error && data.version_adoption.length === 0}
-                    minHeightClassName="h-72"
-                  />
-                )}
+                <ClientLineChart
+                  className="h-72"
+                  data={data.version_adoption}
+                  index="date"
+                  categories={Object.keys(data.version_adoption[0] ?? {}).filter(
+                    (key) => key !== "date",
+                  )}
+                />
               </ChartCard>
 
-              <ChartCard num="03" title="macOS versions" className="lg:col-span-5">
-                {showOsChart ? (
-                  <ClientBarChart
-                    className="h-72"
-                    data={data.os_breakdown}
-                    index="name"
-                    categories={["Users"]}
-                    layout="vertical"
-                    yAxisWidth={110}
-                    showAnimation
-                  />
-                ) : (
-                  <CardStatusDisplay
-                    error={data.os_breakdown_error}
-                    noData={!data.os_breakdown_error && data.os_breakdown.length === 0}
-                    minHeightClassName="h-72"
-                  />
-                )}
+              <ChartCard
+                num="03"
+                title="macOS versions"
+                className="lg:col-span-5"
+                error={data.os_breakdown_error}
+                empty={data.os_breakdown.length === 0}
+                height="h-72"
+              >
+                <ClientBarChart
+                  className="h-72"
+                  data={data.os_breakdown}
+                  layout="vertical"
+                  yAxisWidth={110}
+                />
               </ChartCard>
 
-              <ChartCard num="04" title="CPU architecture" className="lg:col-span-4">
-                {showCpuChart ? (
-                  <ClientDonutChart
-                    className="h-64"
-                    data={data.cpu_breakdown}
-                    category="Users"
-                    index="name"
-                    showAnimation
-                  />
-                ) : (
-                  <CardStatusDisplay
-                    error={data.cpu_breakdown_error}
-                    noData={!data.cpu_breakdown_error && data.cpu_breakdown.length === 0}
-                    minHeightClassName="h-64"
-                  />
-                )}
+              <ChartCard
+                num="04"
+                title="CPU architecture"
+                className="lg:col-span-4"
+                error={data.cpu_breakdown_error}
+                empty={data.cpu_breakdown.length === 0}
+                height="h-64"
+              >
+                <ClientDonutChart className="h-64" data={data.cpu_breakdown} />
               </ChartCard>
 
-              <ChartCard num="05" title="Memory" note="RAM" className="lg:col-span-4">
-                {showRamChart ? (
-                  <ClientBarChart
-                    className="h-64"
-                    data={data.ram_breakdown}
-                    index="name"
-                    categories={["Users"]}
-                    layout="vertical"
-                    yAxisWidth={72}
-                    showAnimation
-                  />
-                ) : (
-                  <CardStatusDisplay
-                    error={data.ram_breakdown_error}
-                    noData={!data.ram_breakdown_error && data.ram_breakdown.length === 0}
-                    minHeightClassName="h-64"
-                  />
-                )}
+              <ChartCard
+                num="05"
+                title="Memory"
+                note="RAM"
+                className="lg:col-span-4"
+                error={data.ram_breakdown_error}
+                empty={data.ram_breakdown.length === 0}
+                height="h-64"
+              >
+                <ClientBarChart
+                  className="h-64"
+                  data={data.ram_breakdown}
+                  layout="vertical"
+                  yAxisWidth={72}
+                />
               </ChartCard>
 
-              <ChartCard num="06" title="CPU cores" className="lg:col-span-4">
-                {showCpuCoresChart ? (
-                  <ClientBarChart
-                    className="h-64"
-                    data={data.cpu_cores_breakdown}
-                    index="name"
-                    categories={["Users"]}
-                    showAnimation
-                  />
-                ) : (
-                  <CardStatusDisplay
-                    error={data.cpu_cores_breakdown_error}
-                    noData={
-                      !data.cpu_cores_breakdown_error && data.cpu_cores_breakdown.length === 0
-                    }
-                    minHeightClassName="h-64"
-                  />
-                )}
+              <ChartCard
+                num="06"
+                title="CPU cores"
+                className="lg:col-span-4"
+                error={data.cpu_cores_breakdown_error}
+                empty={data.cpu_cores_breakdown.length === 0}
+                height="h-64"
+              >
+                <ClientBarChart className="h-64" data={data.cpu_cores_breakdown} />
               </ChartCard>
 
-              <ChartCard num="07" title="Top models" className="lg:col-span-6">
-                {showTopModelsTable ? (
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="border-border hover:bg-transparent">
-                        <TableHead className="h-9 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                          Model identifier
-                        </TableHead>
-                        <TableHead className="h-9 text-right text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                          Count
-                        </TableHead>
+              <ChartCard
+                num="07"
+                title="Top models"
+                className="lg:col-span-6"
+                error={data.top_models_error}
+                empty={data.top_models.length === 0}
+                height="h-64"
+              >
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-border hover:bg-transparent">
+                      <TableHead className="h-9 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                        Model identifier
+                      </TableHead>
+                      <TableHead className="h-9 text-right text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                        Count
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.top_models.map((item) => (
+                      <TableRow
+                        key={item.model}
+                        className="border-border/60 text-card-foreground hover:bg-accent/50"
+                      >
+                        <TableCell className="py-2.5 text-xs">{item.model}</TableCell>
+                        <TableCell className="py-2.5 text-right text-xs tabular-nums">
+                          {valueFormatter(item.count)}
+                        </TableCell>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {data.top_models.map((item) => (
-                        <TableRow
-                          key={item.model}
-                          className="border-border/60 text-card-foreground hover:bg-accent/50"
-                        >
-                          <TableCell className="py-2.5 text-xs">{item.model}</TableCell>
-                          <TableCell className="py-2.5 text-right text-xs tabular-nums">
-                            {valueFormatter(item.count)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : (
-                  <CardStatusDisplay
-                    error={data.top_models_error}
-                    noData={!data.top_models_error && data.top_models.length === 0}
-                    minHeightClassName="h-64"
-                  />
-                )}
+                    ))}
+                  </TableBody>
+                </Table>
               </ChartCard>
 
-              <ChartCard num="08" title="Languages" className="lg:col-span-3">
-                {showLanguageChart ? (
-                  <ClientDonutChart
-                    className="h-64"
-                    data={data.language_breakdown}
-                    category="Users"
-                    index="name"
-                    showAnimation
-                  />
-                ) : (
-                  <CardStatusDisplay
-                    error={data.language_breakdown_error}
-                    noData={!data.language_breakdown_error && data.language_breakdown.length === 0}
-                    minHeightClassName="h-64"
-                  />
-                )}
+              <ChartCard
+                num="08"
+                title="Languages"
+                className="lg:col-span-3"
+                error={data.language_breakdown_error}
+                empty={data.language_breakdown.length === 0}
+                height="h-64"
+              >
+                <ClientDonutChart className="h-64" data={data.language_breakdown} />
               </ChartCard>
 
-              <ChartCard num="09" title="Activity" note="UTC · 7 days" className="lg:col-span-3">
-                {showHourlyActivityChart ? (
-                  <ClientLineChart
-                    className="h-64"
-                    data={data.hourly_activity}
-                    index="hour"
-                    categories={["Activity"]}
-                    yAxisWidth={36}
-                    showAnimation
-                  />
-                ) : (
-                  <CardStatusDisplay
-                    error={data.hourly_activity_error}
-                    noData={!data.hourly_activity_error && data.hourly_activity.length === 0}
-                    minHeightClassName="h-64"
-                  />
-                )}
+              <ChartCard
+                num="09"
+                title="Activity"
+                note="UTC · 7 days"
+                className="lg:col-span-3"
+                error={data.hourly_activity_error}
+                empty={data.hourly_activity.length === 0}
+                height="h-64"
+              >
+                <ClientLineChart
+                  className="h-64"
+                  data={data.hourly_activity}
+                  index="hour"
+                  categories={["Activity"]}
+                  yAxisWidth={36}
+                />
               </ChartCard>
             </div>
           </RealtimeWrapper>
