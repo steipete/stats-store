@@ -2,27 +2,24 @@
 
 ## Unreleased
 
+## 0.1.4 - 2026-12-21
+
+**Highlights:** Count reports on the correct UTC day across midnight, block unsafe HTML in Sparkle feeds, enforce 24-hour realtime event retention, and fix security issues in build and test tools.
+
 - Count Sparkle and direct reports on the UTC day they arrived even when app lookup crosses midnight. Direct ingest now returns 500 for registry parsing failures while still rejecting malformed request JSON with 400.
-
-- Update Next.js, Radix Tooltip, Supabase, Framer Motion, TypeScript, and development tools while retaining Node.js 24.15 support. Thanks @dependabot. (#424–#433)
-
-- Refresh Next.js, Supabase, Radix Tooltip, Recharts, test utilities, and build tooling while preserving supported Node.js versions and security overrides. Thanks @dependabot.
-
-- Remove the vulnerable cross-env/cross-spawn test launcher and run Vitest through Node directly, retaining warning suppression and Windows compatibility.
-
-- Refresh Recharts, Testing Library, Vitest, Vite, type definitions, and lint tooling with compatible fixes while preserving supported Node.js versions and security overrides. Thanks @dependabot.
-
-- Refresh Supabase, Recharts, tailwind-merge, Testing Library user-event, Vitest, PostCSS, Oxfmt, and Oxlint with compatible updates while retaining the supported Node.js range. Thanks @dependabot. (#407)
-
 - Refuse upstream HTML from the appcast proxy while preserving plain-text XML feeds and sandboxing browser rendering with CSP and `nosniff`. Thanks @SebTardif. (#394)
 - Remove realtime events older than 24 hours after event inserts. Thanks @SebTardif. (#395)
-- Refresh Next.js, Supabase, animation, CSS, test, and lint dependencies while preserving the supported Node.js range. Thanks @dependabot. (#396–#405)
-
 - Patch the transitive source-map-js denial-of-service vulnerability in Tailwind's build dependency chain.
+- Remove the vulnerable cross-env/cross-spawn test launcher and run Vitest through Node directly, retaining warning suppression and Windows compatibility.
+- Update Next.js, Radix Tooltip, Supabase, Framer Motion, TypeScript, and development tools while retaining Node.js 24.15 support. Thanks @dependabot. (#424–#433)
+- Refresh Next.js, Supabase, Radix Tooltip, Recharts, test utilities, and build tooling while preserving supported Node.js versions and security overrides. Thanks @dependabot.
+- Refresh Recharts, Testing Library, Vitest, Vite, type definitions, and lint tooling with compatible fixes while preserving supported Node.js versions and security overrides. Thanks @dependabot.
+- Refresh Supabase, Recharts, tailwind-merge, Testing Library user-event, Vitest, PostCSS, Oxfmt, and Oxlint with compatible updates while retaining the supported Node.js range. Thanks @dependabot. (#407)
+- Refresh Next.js, Supabase, animation, CSS, test, and lint dependencies while preserving the supported Node.js range. Thanks @dependabot. (#396–#405)
 - Refresh Next.js, Framer Motion, PostCSS, Oxfmt, and Oxlint while preserving the supported Node.js range. Thanks @dependabot. (#387, #388, #389, #390, #391)
 - Refresh Framer Motion, Vite, PostCSS, formatter, and type-aware lint tooling while preserving the supported Node.js range. Thanks @dependabot. (#381, #382, #383, #384, #385, #386)
-- Move macOS CI to the macOS 27 `xcode-27` runner.
 - Refresh Next.js, React, Supabase, Radix, Framer Motion, and test tooling while retaining the supported Node.js range. Thanks @dependabot.
+- Move macOS CI to the macOS 27 `xcode-27` runner.
 
 ## 0.1.3 - 2026-10-16
 
