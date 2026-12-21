@@ -10,7 +10,13 @@ import type React from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-type IconName = "users" | "cube" | "tag" | "exclamation";
+const iconMap = {
+  cube: CubeTransparentIcon,
+  tag: TagIcon,
+  users: UsersIcon,
+};
+
+type IconName = keyof typeof iconMap;
 
 interface KpiCardProps {
   title?: string;
@@ -22,10 +28,6 @@ interface KpiCardProps {
   className?: string;
 }
 
-/**
- * KPI cell in the hairline-divided stats band: quiet uppercase label,
- * oversized tabular numeral. Icons stay muted; error turns destructive.
- */
 export function KpiCard({
   title,
   value,
@@ -35,13 +37,6 @@ export function KpiCard({
   children,
   className,
 }: KpiCardProps) {
-  const iconMap = {
-    cube: CubeTransparentIcon,
-    exclamation: ExclamationCircleIcon,
-    tag: TagIcon,
-    users: UsersIcon,
-  };
-
   const IconComponent = iconName && (error ? ExclamationCircleIcon : iconMap[iconName]);
 
   const cardContent = (
@@ -60,7 +55,7 @@ export function KpiCard({
           {title && (
             <p className="text-[11px] uppercase tracking-[0.28em] text-muted-foreground">{title}</p>
           )}
-          {IconComponent && iconName ? (
+          {IconComponent ? (
             <IconComponent
               className={cn(
                 "h-4 w-4 shrink-0",

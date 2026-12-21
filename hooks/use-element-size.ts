@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 type ElementSize = { width: number; height: number };
 
-export function useElementSize<T extends HTMLElement>() {
-  const ref = useRef<T | null>(null);
+export function useElementSize() {
+  const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<ElementSize>({ height: 0, width: 0 });
 
   useEffect(() => {
@@ -30,9 +30,7 @@ export function useElementSize<T extends HTMLElement>() {
 
     update();
 
-    const resizeObserver = new ResizeObserver(() => {
-      update();
-    });
+    const resizeObserver = new ResizeObserver(update);
     resizeObserver.observe(element);
 
     return () => {
@@ -41,5 +39,5 @@ export function useElementSize<T extends HTMLElement>() {
     };
   }, []);
 
-  return { ref, size };
+  return { ref, size: size.width > 0 && size.height > 0 ? size : null };
 }

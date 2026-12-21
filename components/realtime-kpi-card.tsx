@@ -1,17 +1,10 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { KpiCard } from "./kpi-card";
 
-interface RealtimeKpiCardProps {
-  title: string;
-  value: string | number;
-  iconName: "users" | "cube" | "tag";
-  error?: boolean;
-  tooltip?: string;
-  isRealtime?: boolean;
-}
+type RealtimeKpiCardProps = ComponentProps<typeof KpiCard> & { isRealtime?: boolean };
 
 export function RealtimeKpiCard({ value, isRealtime, ...props }: RealtimeKpiCardProps) {
   const previousValue = useRef(value);
@@ -23,7 +16,6 @@ export function RealtimeKpiCard({ value, isRealtime, ...props }: RealtimeKpiCard
       // eslint-disable-next-line react/set-state-in-effect -- Start the timed highlight when a realtime value arrives.
       setIsUpdating(true);
 
-      // Reset animation after 1 second
       const timeout = setTimeout(() => {
         setIsUpdating(false);
       }, 1000);
@@ -46,7 +38,6 @@ export function RealtimeKpiCard({ value, isRealtime, ...props }: RealtimeKpiCard
       <div className="relative">
         <KpiCard {...props} value={value} />
 
-        {/* Real-time indicator */}
         {isRealtime && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -66,7 +57,6 @@ export function RealtimeKpiCard({ value, isRealtime, ...props }: RealtimeKpiCard
           </motion.div>
         )}
 
-        {/* Update animation overlay */}
         {isUpdating && (
           <motion.div
             initial={{ opacity: 0 }}

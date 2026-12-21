@@ -44,5 +44,8 @@ it("bounds a valid multi-million-day range while preserving endpoint reports and
   expect(data.reports_timeseries.at(-1)?.Reports).toBe(5);
   expect(data.version_adoption[0]["Version date"]).toBe(5);
   expect(data.version_adoption[1]["Version __proto__"]).toBe(4);
+  // The chart reads its series keys from the first bucket, even for late releases.
+  expect(data.version_adoption[0]["Version __proto__"]).toBe(0);
+  expect(data.version_adoption[1]["Version date"]).toBe(0);
   expect(data.version_adoption.every((row) => typeof row.date === "string")).toBe(true);
 });

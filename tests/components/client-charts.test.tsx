@@ -1,72 +1,63 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { ClientBarChart } from "../../components/client-bar-chart";
-import { ClientDonutChart } from "../../components/client-donut-chart";
-import { ClientLineChart } from "../../components/client-line-chart";
+import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { ClientBarChart } from "@/components/client-bar-chart";
+import { ClientDonutChart } from "@/components/client-donut-chart";
+import { ClientLineChart } from "@/components/client-line-chart";
+import { seriesColor } from "@/lib/chart-theme";
 
-describe("Client Chart Components", () => {
-  it("renders line chart wrapper", () => {
-    render(
+afterEach(() => vi.restoreAllMocks());
+
+it("waits for a nonzero layout before drawing", () => {
+  render(
+    <ClientLineChart
+      data={[{ date: "Jan 01", Reports: 1 }]}
+      index="date"
+      categories={["Reports"]}
+    />,
+  );
+  expect(screen.getByTestId("line-chart").querySelector("svg")).toBeNull();
+});
+
+it("draws labeled line and bar series once their containers have dimensions", async () => {
+  const measure = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.dataset.testid?.endsWith("-chart")
+      ? new DOMRect(0, 0, 480, 240)
+      : measure.call(this);
+  });
+  render(
+    <>
       <ClientLineChart
-        className="h-40"
-        data={[{ date: "2024-01-01", users: 1 }]}
-        index="date"
-        categories={["users"]}
-      />,
-    );
-    expect(screen.getByTestId("line-chart")).toBeInTheDocument();
-  });
-
-  it("renders bar chart wrapper", () => {
-    render(
-      <ClientBarChart
-        className="h-40"
-        data={[{ name: "A", count: 1 }]}
-        index="name"
-        categories={["count"]}
-      />,
-    );
-    expect(screen.getByTestId("bar-chart")).toBeInTheDocument();
-  });
-
-  it("renders donut chart wrapper", () => {
-    render(
-      <ClientDonutChart
-        className="h-40"
-        data={[{ name: "A", value: 1 }]}
-        index="name"
-        category="value"
-      />,
-    );
-    expect(screen.getByTestId("donut-chart")).toBeInTheDocument();
-  });
-
-  it("supports multiple series + stacked bars", () => {
-    render(
-      <ClientBarChart
-        className="h-40"
-        data={[{ arm64: 1, month: "Jan", x86_64: 2 }]}
-        index="month"
-        categories={["arm64", "x86_64"]}
-        stack={true}
-      />,
-    );
-    expect(screen.getByTestId("bar-chart")).toBeInTheDocument();
-  });
-
-  it("supports pie variant", () => {
-    render(
-      <ClientDonutChart
-        className="h-40"
         data={[
-          { name: "A", value: 1 },
-          { name: "B", value: 2 },
+          { date: "Jan 01", Reports: 1 },
+          { date: "Jan 02", Reports: 2 },
         ]}
-        index="name"
-        category="value"
-        variant="pie"
-      />,
-    );
-    expect(screen.getByTestId("donut-chart")).toBeInTheDocument();
-  });
+        index="date"
+        categories={["Reports"]}
+      />
+      <ClientBarChart data={[{ name: "macOS 14", Users: 3 }]} layout="vertical" />
+      <ClientBarChart data={[{ name: "4 cores", Users: 1 }]} />
+    </>,
+  );
+  await waitFor(() =>
+    expect(screen.getByTestId("line-chart").querySelector("linearGradient")).toBeInTheDocument(),
+  );
+  for (const label of ["Jan 01", "macOS 14", "4 cores"])
+    expect(await screen.findByText(label)).toBeInTheDocument();
+});
+
+it("limits the donut legend to six entries but counts all slices in percentages", () => {
+  const data = Array.from({ length: 8 }, (_, index) => ({
+    name: `Model ${index}`,
+    Users: index === 0 ? 7 : 1,
+  }));
+  const { rerender } = render(<ClientDonutChart data={data} />);
+  expect(screen.getAllByRole("listitem")).toHaveLength(6);
+  expect(screen.getByText("50%")).toBeInTheDocument();
+  expect(screen.queryByText("Model 6")).not.toBeInTheDocument();
+  expect(seriesColor(5)).toBe(seriesColor(0));
+  rerender(<ClientDonutChart data={[{ name: "None", Users: 0 }]} />);
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
 });

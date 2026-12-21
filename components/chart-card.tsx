@@ -1,3 +1,4 @@
+import { CardStatusDisplay } from "./card-status-display";
 import type React from "react";
 import { cn } from "@/lib/utils";
 
@@ -6,11 +7,22 @@ interface ChartCardProps {
   title: string;
   note?: string;
   className?: string;
+  error?: string;
+  empty: boolean;
+  height: string;
   children: React.ReactNode;
 }
 
-/** Numbered instrument panel: hairline border, quiet header, ember index. */
-export function ChartCard({ num, title, note, className, children }: ChartCardProps) {
+export function ChartCard({
+  num,
+  title,
+  note,
+  className,
+  error,
+  empty,
+  height,
+  children,
+}: ChartCardProps) {
   return (
     <section
       className={cn(
@@ -32,7 +44,13 @@ export function ChartCard({ num, title, note, className, children }: ChartCardPr
           </span>
         ) : null}
       </header>
-      <div className="mt-4 flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="mt-4 flex min-h-0 flex-1 flex-col">
+        {error || empty ? (
+          <CardStatusDisplay error={error} minHeightClassName={height} />
+        ) : (
+          children
+        )}
+      </div>
     </section>
   );
 }

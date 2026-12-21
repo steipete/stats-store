@@ -9,7 +9,7 @@ it("loads complete daily and version series past the server row limit", async ()
   const from = new Date("2020-01-01T00:00:00Z");
   const dates = Array.from({ length: 1105 }, (_, day) => formatDateInput(addUtcDays(from, day)));
   const client = createMockSupabaseClient();
-  vi.mocked(client.rpc).mockImplementation((name: string) => {
+  const rpc = vi.fn((name: string) => {
     let offset = 0;
     const rows =
       name === "get_daily_report_counts"
@@ -32,9 +32,9 @@ it("loads complete daily and version series past the server row limit", async ()
         },
       },
     );
-    return result as ReturnType<typeof client.rpc>;
+    return result;
   });
-  vi.mocked(createSupabaseServerClient).mockReturnValue(client);
+  vi.mocked(createSupabaseServerClient).mockReturnValue(Object.assign(client, { rpc }));
   const data = await getDashboardData("all", { from, to: addUtcDays(from, 1104) });
   expect(data.reports_timeseries).toHaveLength(553);
   expect(data.reports_timeseries.at(-1)?.Reports).toBe(1);
