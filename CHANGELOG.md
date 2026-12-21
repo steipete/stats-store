@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update Next.js, Radix Tooltip, Supabase, Framer Motion, TypeScript, and development tools while retaining Node.js 24.15 support. Thanks @dependabot. (#424–#433)
+
 - Refresh Next.js, Supabase, Radix Tooltip, Recharts, test utilities, and build tooling while preserving supported Node.js versions and security overrides. Thanks @dependabot.
 
 - Remove the vulnerable cross-env/cross-spawn test launcher and run Vitest through Node directly, retaining warning suppression and Windows compatibility.
