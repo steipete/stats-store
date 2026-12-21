@@ -5,7 +5,6 @@ import { GET } from "@/app/api/v1/appcast/[...path]/route";
 
 const mocks = vi.hoisted(() => ({
   insert: vi.fn(),
-  single: vi.fn(),
   maybeSingle: vi.fn(),
   or: vi.fn(),
   eq: vi.fn(),
@@ -25,14 +24,12 @@ beforeEach(() => {
     data: { id: "app-id", appcast_base_url: "https://example.com/feed.xml" },
     error: null,
   };
-  mocks.single.mockResolvedValue(result);
   mocks.maybeSingle.mockResolvedValue(result);
   mocks.insert.mockResolvedValue({ error: null });
   const query = {
     select: vi.fn(() => query),
     eq: mocks.eq,
     or: mocks.or,
-    single: mocks.single,
     maybeSingle: mocks.maybeSingle,
     insert: mocks.insert,
   };
@@ -81,7 +78,6 @@ describe("appcast lookup and request lifetime", () => {
   });
 
   it("records the identifier that actually matched after fallback", async () => {
-    mocks.single.mockResolvedValueOnce({ data: null, error: null });
     mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
     expect(
       (await request({ bundleIdentifier: "com.unknown.app", appName: "Example" })).status,
@@ -94,7 +90,6 @@ describe("appcast lookup and request lifetime", () => {
 
   it("returns 500 for a failed registry query", async () => {
     const error = { data: null, error: { code: "XX000", message: "Database unavailable" } };
-    mocks.single.mockResolvedValue(error);
     mocks.maybeSingle.mockResolvedValue(error);
     expect((await request({ bundleIdentifier: "com.example.app" })).status).toBe(500);
     expect(after).not.toHaveBeenCalled();
@@ -142,6 +137,13 @@ describe("appcast lookup and request lifetime", () => {
   it("keeps the hash day and receipt timestamp aligned across a delayed midnight write", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-12T23:59:59.900Z"));
+    mocks.maybeSingle.mockImplementationOnce(async () => {
+      vi.setSystemTime(new Date("2026-09-13T00:00:00.100Z"));
+      return {
+        data: { id: "app-id", appcast_base_url: "https://example.com/feed.xml" },
+        error: null,
+      };
+    });
     expect((await request({ bundleIdentifier: "com.example.app" })).status).toBe(200);
     vi.setSystemTime(new Date("2026-09-13T00:00:01Z"));
     await flushTelemetry();

@@ -5,7 +5,6 @@ import { POST } from "@/app/api/v1/ingest/route";
 
 const mocks = vi.hoisted(() => ({
   insert: vi.fn(),
-  single: vi.fn(),
   maybeSingle: vi.fn(),
   from: vi.fn(),
 }));
@@ -26,12 +25,10 @@ async function submit(payload: unknown) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.insert.mockResolvedValue({ error: null });
-  mocks.single.mockResolvedValue({ data: { id: "app-id" }, error: null });
   mocks.maybeSingle.mockResolvedValue({ data: { id: "app-id" }, error: null });
   const query = {
     select: vi.fn(() => query),
     eq: vi.fn(() => query),
-    single: mocks.single,
     maybeSingle: mocks.maybeSingle,
     insert: mocks.insert,
   };
@@ -90,12 +87,12 @@ describe("ingest payload validation", () => {
     );
   });
 
-  it("stores the timestamp used for hashing before the database write crosses midnight", async () => {
+  it("keeps the receipt day when the registry lookup crosses midnight", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-12T23:59:59.900Z"));
-    mocks.insert.mockImplementation(async () => {
+    mocks.maybeSingle.mockImplementationOnce(async () => {
       vi.setSystemTime(new Date("2026-09-13T00:00:01Z"));
-      return { error: null };
+      return { data: { id: "app-id" }, error: null };
     });
     expect((await submit({ bundleIdentifier: "com.example.app", ip: "198.51.100.9" })).status).toBe(
       201,
@@ -109,11 +106,97 @@ describe("ingest payload validation", () => {
   });
 
   it("treats an absent registry row as an unknown app, not a database outage", async () => {
-    mocks.single.mockResolvedValue({ data: null, error: { code: "PGRST116", message: "0 rows" } });
     mocks.maybeSingle.mockResolvedValue({ data: null, error: null });
     const response = await submit({ bundleIdentifier: "com.unknown.app" });
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Unknown bundle identifier" });
+    expect(mocks.insert).not.toHaveBeenCalled();
+  });
+});
+
+describe("direct reports", () => {
+  const bundleIdentifier = "com.example.app";
+
+  it("maps a Sparkle report and stores only the daily IP digest", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-12T12:00:00Z"));
+    const response = await POST(
+      new NextRequest("http://localhost/api/v1/ingest", {
+        method: "POST",
+        headers: { "x-forwarded-for": "198.51.100.9, 192.0.2.1" },
+        body: JSON.stringify({
+          bundleIdentifier,
+          appVersion: "1.0.0",
+          osVersion: "14.0",
+          cputype: "16777228",
+          ncpu: "8",
+          lang: "en",
+          model: "MacBookPro17,1",
+          ramMB: "16384",
+        }),
+      }),
+    );
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ message: "Report received" });
+    expect(mocks.insert).toHaveBeenCalledWith({
+      app_id: "app-id",
+      app_version: "1.0.0",
+      os_version: "14.0",
+      cpu_arch: "arm64",
+      core_count: 8,
+      language: "en",
+      model_identifier: "MacBookPro17,1",
+      ram_mb: 16384,
+      received_at: "2026-09-12T12:00:00.000Z",
+      ip_hash: createHash("sha256").update("198.51.100.92026-09-12").digest("hex"),
+    });
+  });
+
+  it.each([
+    ["16777223", "x86_64"],
+    ["12345", "unknown"],
+    [undefined, undefined],
+  ])("maps CPU type %s with no other profile fields or IP", async (cputype, expected) => {
+    expect((await submit({ bundleIdentifier, cputype })).status).toBe(201);
+    expect(mocks.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cpu_arch: expected,
+        ip_hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+      }),
+    );
+  });
+
+  it("rejects a missing bundle identifier", async () => {
+    const response = await submit({});
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Missing bundleIdentifier" });
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed JSON before looking up the app", async () => {
+    const response = await POST(
+      new NextRequest("http://localhost/api/v1/ingest", {
+        method: "POST",
+        body: "{",
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Invalid JSON payload" });
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it.each(["maybeSingle", "insert"] as const)("reports failures in %s", async (operation) => {
+    mocks[operation].mockResolvedValueOnce({ error: { message: "Database unavailable" } });
+    const response = await submit({ bundleIdentifier });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Internal server error" });
+  });
+
+  it("does not blame a valid request for a registry response parsing failure", async () => {
+    mocks.maybeSingle.mockRejectedValueOnce(new SyntaxError("Invalid upstream response"));
+    const response = await submit({ bundleIdentifier });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Internal server error" });
     expect(mocks.insert).not.toHaveBeenCalled();
   });
 });

@@ -41,7 +41,7 @@ export function parseIngestPayload(value: unknown) {
       report: {
         app_version: optionalString("appVersion"),
         core_count: parseTelemetryInteger(payload.ncpu),
-        cpu_arch: mapCpuTypeToArch(optionalString("cputype") ?? undefined),
+        cpu_arch: mapCpuTypeToArch(optionalString("cputype")),
         language: optionalString("lang"),
         model_identifier: optionalString("model"),
         os_version: optionalString("osVersion"),

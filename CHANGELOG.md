@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Count Sparkle and direct reports on the UTC day they arrived even when app lookup crosses midnight. Direct ingest now returns 500 for registry parsing failures while still rejecting malformed request JSON with 400.
+
 - Update Next.js, Radix Tooltip, Supabase, Framer Motion, TypeScript, and development tools while retaining Node.js 24.15 support. Thanks @dependabot. (#424–#433)
 
 - Refresh Next.js, Supabase, Radix Tooltip, Recharts, test utilities, and build tooling while preserving supported Node.js versions and security overrides. Thanks @dependabot.

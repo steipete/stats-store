@@ -5,7 +5,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
   try {
-    const parsed = parseIngestPayload(await request.json());
+    const receivedAt = new Date();
+    const payload: unknown = await request.json().catch((error: unknown) => {
+      if (error instanceof SyntaxError) return null;
+      throw error;
+    });
+    const parsed = parseIngestPayload(payload);
     if (parsed.data === null) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
@@ -29,7 +34,7 @@ export async function POST(request: NextRequest) {
     const { error: insertError } = await supabase.from("reports").insert({
       ...report,
       app_id: app.id,
-      ...createReportIdentity(ip || getRequestIp(request)),
+      ...createReportIdentity(ip || getRequestIp(request), receivedAt),
     });
     if (insertError) {
       console.error("Error inserting report:", insertError);
@@ -38,9 +43,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ message: "Report received" }, { status: 201 });
   } catch (error) {
-    if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
-    }
     console.error("Ingest API error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
