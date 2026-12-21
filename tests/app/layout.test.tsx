@@ -1,142 +1,41 @@
-import { Analytics } from "@vercel/analytics/react";
-import type { Metadata } from "next";
-import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
-import RootLayout from "@/app/layout";
-import { ThemeProvider } from "@/components/theme-provider";
+import { Analytics } from "@vercel/analytics/next";
+import { ThemeProvider } from "next-themes";
+import { afterEach, expect, it, vi } from "vitest";
+import RootLayout, { metadata } from "@/app/layout";
 
-// Mock next/font
 vi.mock("next/font/google", () => ({
-  Fraunces: () => ({
-    className: "fraunces-font",
-    variable: "--font-fraunces",
-  }),
-  Spline_Sans_Mono: () => ({
-    className: "spline-mono-font",
-    variable: "--font-spline-mono",
-  }),
+  Fraunces: () => ({ variable: "fraunces" }),
+  Spline_Sans_Mono: () => ({ variable: "spline-mono" }),
 }));
 
-// Mock components
-vi.mock("@/components/theme-provider", () => ({
-  ThemeProvider: ({ children, ...props }: Record<string, unknown> & { children?: unknown }) => ({
-    $$typeof: Symbol.for("react.element"),
-    type: "div",
-    key: null,
-    ref: null,
-    props: {
-      "data-testid": "theme-provider",
-      ...props,
-      children,
-    },
-    _owner: null,
-    _store: {},
-  }),
-}));
+afterEach(() => vi.unstubAllEnvs());
 
-vi.mock("@vercel/analytics/react", () => ({
-  Analytics: () => ({
-    $$typeof: Symbol.for("react.element"),
-    _owner: null,
-    _store: {},
-    key: null,
-    props: {
-      "data-testid": "vercel-analytics",
-    },
-    ref: null,
-    type: "div",
-  }),
-}));
-
-describe("Root Layout", () => {
-  const getBodyFromLayout = (layout: ReactElement) => {
-    const children = Array.isArray(layout.props.children)
-      ? layout.props.children
-      : [layout.props.children];
-    const body = children.find((child: unknown) => {
-      if (typeof child !== "object" || child === null) {
-        return false;
-      }
-      return (child as { type?: unknown }).type === "body";
-    });
-    if (!body) {
-      throw new Error("Expected RootLayout to render a <body> element");
-    }
-    return body as { type: unknown; props: { children?: unknown } };
-  };
-
-  it("renders with correct structure", () => {
-    const TestChild = () => <div>Test Content</div>;
-
-    const layout = RootLayout({ children: <TestChild /> });
-
-    // Verify HTML structure
-    expect(layout.type).toBe("html");
-    expect(layout.props.lang).toBe("en");
-    expect(layout.props.suppressHydrationWarning).toBe(true);
-
-    const body = getBodyFromLayout(layout);
-    expect(body.type).toBe("body");
-
-    // Check that body has children (the exact structure depends on React internals)
-    expect(body.props.children).toBeDefined();
-
-    // The mocked components should have been created
-    // We can verify this by checking that our mocks were called/imported
-    expect(vi.mocked(ThemeProvider)).toBeDefined();
-    expect(vi.mocked(Analytics)).toBeDefined();
+it.each([undefined, "0", "true", "1"])("keeps analytics opt-in with the flag set to %s", (flag) => {
+  vi.stubEnv("NEXT_PUBLIC_ENABLE_VERCEL_ANALYTICS", flag);
+  const content = <main>Test content</main>;
+  const layout = RootLayout({ children: content });
+  expect(layout.type).toBe("html");
+  expect(layout.props).toMatchObject({ lang: "en", suppressHydrationWarning: true });
+  const [, body] = layout.props.children;
+  expect(body.type).toBe("body");
+  const [theme, analytics] = body.props.children;
+  expect(theme.type).toBe(ThemeProvider);
+  expect(theme.props).toMatchObject({
+    attribute: "class",
+    defaultTheme: "system",
+    enableSystem: true,
+    disableTransitionOnChange: true,
   });
-
-  it("passes children to ThemeProvider", () => {
-    const TestContent = () => <main>Main Content</main>;
-
-    const layout = RootLayout({ children: <TestContent /> });
-    const body = getBodyFromLayout(layout);
-    const bodyChildren = Array.isArray(body.props.children)
-      ? body.props.children
-      : [body.props.children];
-    const themeProvider = bodyChildren[0];
-
-    // Verify children are passed through
-    expect(themeProvider.props.children.type).toBe(TestContent);
-  });
-
-  it("renders multiple children correctly", () => {
-    const MultipleChildren = () => (
-      <>
-        <header>Header</header>
-        <main>Main</main>
-        <footer>Footer</footer>
-      </>
-    );
-
-    const layout = RootLayout({ children: <MultipleChildren /> });
-    const body = getBodyFromLayout(layout);
-    const bodyChildren = Array.isArray(body.props.children)
-      ? body.props.children
-      : [body.props.children];
-    const themeProvider = bodyChildren[0];
-
-    expect(themeProvider.props.children.type).toBe(MultipleChildren);
-  });
+  expect(theme.props.children).toBe(content);
+  expect(analytics?.type).toBe(flag === "1" ? Analytics : undefined);
 });
 
-describe("Layout Metadata", () => {
-  it("exports correct metadata", async () => {
-    // Import the metadata export
-    const layoutModule = await import("@/app/layout");
-    const metadata = layoutModule.metadata as Metadata;
-
-    expect(metadata.title).toEqual({
-      default:
-        "stats.store - Fast, open, privacy-first analytics for Sparkle-enabled Mac apps. Free for open source projects and indie developers.",
-      template: "%s | stats.store",
-    });
-    expect(metadata.description).toBe(
-      "Fast, open, privacy-first analytics for Sparkle-enabled Mac apps. Free for open source projects and indie developers.",
-    );
-    expect(metadata.authors).toEqual([{ name: "Peter Steinberger", url: "https://steipete.me" }]);
-    expect(metadata.creator).toBe("Peter Steinberger");
-    expect(metadata.publisher).toBe("Peter Steinberger");
+it("publishes the site title and author", () => {
+  expect(metadata.title).toEqual({
+    default: `stats.store - ${metadata.description}`,
+    template: "%s | stats.store",
   });
+  expect(metadata.authors).toEqual([{ name: "Peter Steinberger", url: "https://steipete.me" }]);
+  expect(metadata.creator).toBe("Peter Steinberger");
+  expect(metadata.publisher).toBe("Peter Steinberger");
 });

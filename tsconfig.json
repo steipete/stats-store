@@ -29,12 +29,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "tests",
-    "**/*.test.*",
-    "vitest.config.*",
-    "biome.config.*",
-    ".oxlintrc.*"
-  ]
+  "exclude": ["node_modules", "tests", "**/*.test.*", "vitest.config.*", ".oxlintrc.*"]
 }

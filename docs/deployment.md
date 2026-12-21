@@ -1,164 +1,46 @@
-# Deployment Guide
+# Self-host stats.store
 
-This guide will help you deploy your own instance of stats.store.
+Use a separate Supabase project for testing. Successful appcast and ingest requests write telemetry. The supplied row-level policies allow public reads of reports and aggregates. Review [data handling](architecture.md) before collecting real reports.
 
-## Prerequisites
+## Step 1: Set up Supabase
 
-- [Supabase](https://supabase.com/) account (free tier works!)
-- [Vercel](https://vercel.com/) account (free tier works!)
-- [GitHub](https://github.com/) account
+For a new database, run every numbered SQL file in `scripts/` from `01-create-apps-table.sql` through `18-filter-unknown-values.sql` in numeric order. Gaps are intentional. The scripts include example applications. Existing installations should apply only outstanding migrations.
 
-## Step 1: Set Up Supabase
+Apply `supabase/migrations/` in timestamp order. With the Supabase CLI, link the checkout to the intended project and review pending changes first. Supply the project reference via `SUPABASE_PROJECT_REF` and enter the database password when prompted. Keep local migration credentials separate from the application's environment.
 
-1. **Create a new Supabase project**
-   - Go to [app.supabase.com](https://app.supabase.com/)
-   - Click "New project"
-   - Choose a name and password
-   - Select a region close to your users
+```sh
+supabase link --project-ref "$SUPABASE_PROJECT_REF"
+supabase db push --dry-run
+supabase db push
+```
 
-2. **Run the database migrations**
-   - In the Supabase dashboard, open the SQL Editor
-   - Run every present numbered file in `scripts/` in numeric order
-     - Start with `01-create-apps-table.sql` and finish with `18-filter-unknown-values.sql`
-     - Gaps in the numbering are intentional
-   - Install Supabase CLI (`supabase --version`)
-   - Copy `.env.migrations.example` → `.env.migrations` and fill it in
-   - Run:
-     ```bash
-     set -a; source .env.migrations; set +a
-     supabase link --project-ref "$SUPABASE_PROJECT_REF"
-     supabase db push --password "$SUPABASE_DB_PASSWORD"
-     ```
-   - This applies the managed real-time infrastructure and later fixes from `supabase/migrations/*`
-   - Apply each migration atomically. The CLI batches regular migration statements in one transaction; when using `psql` directly, use `--single-transaction -f <migration.sql>` so paired trigger changes become visible together.
+Apply each migration atomically. The CLI batches regular statements in a transaction. If applying a migration with `psql`, use `--single-transaction -v ON_ERROR_STOP=1 -f <migration.sql>` so both sides of a trigger change become visible together.
 
-3. **Enable real-time (optional but cool!)**
-   - Go to Database → Replication
-   - Enable replication for:
-     - `realtime_events` table
-     - `stats_cache` table
+The migrations add `realtime_events` and `stats_cache` to the Supabase Realtime publication if it exists. Verify both tables in the project's replication settings. See [real-time setup](realtime-setup.md) for connection and event troubleshooting.
 
-4. **Get your credentials**
-   - Go to Settings → API
-   - Copy these values:
-     - Project URL
-     - `anon` public key
-     - `service_role` secret key (keep this safe!)
+## Step 2: Configure the application
 
-## Step 2: Deploy to Vercel
+For development, keep these values in `.env.local`. For Vercel, import the GitHub repository and configure them in project settings before building. Use separate values for preview and production deployments.
 
-### Option A: One-Click Deploy (Easiest)
+| Name                                  | Use                                                           |
+| ------------------------------------- | ------------------------------------------------------------- |
+| `SUPABASE_URL`                        | Project URL for server requests.                              |
+| `SUPABASE_SERVICE_ROLE_KEY`           | Server-only service role key. It bypasses row-level security. |
+| `NEXT_PUBLIC_SUPABASE_URL`            | Same project URL for browser subscriptions.                   |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`       | Public anonymous key for those subscriptions.                 |
+| `NEXT_PUBLIC_ENABLE_VERCEL_ANALYTICS` | Optional. Set to `1` to enable Vercel Web Analytics.          |
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsteipete%2Fstats-store&env=SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY)
+Keep the service role key out of public variables and source control. Next.js embeds public values at build time. Rebuild after changing them.
 
-Click the button and fill in your Supabase credentials!
+Use Node.js 24.15+ on the 24.x line or Node.js 26+ and the pnpm version pinned in `package.json`.
 
-### Option B: Manual Deploy
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-1. **Fork the repository**
+Open [localhost:3000](http://localhost:3000), [register an app](app-registration.md), and try the [direct ingest example](SPARKLE_INTEGRATION.md). Check that the report appears for the selected app and UTC date. For Sparkle clients, configure the [appcast proxy](APPCAST_PROXY.md).
 
-   ```bash
+## Updates
 
-   # On GitHub, click "Fork" button
-
-   # Then clone your fork:
-
-   git clone https://github.com/YOUR_USERNAME/stats-store.git
-   ```
-
-2. **Import to Vercel**
-   - Go to [vercel.com/new](https://vercel.com/new)
-   - Import your forked repository
-   - Configure environment variables:
-     ```
-     SUPABASE_URL=your_supabase_url
-     SUPABASE_ANON_KEY=your_anon_key
-     SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
-     NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-     NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
-     ```
-     Alternatively, in Vercel UI, set:
-     - `SUPABASE_URL`
-     - `SUPABASE_ANON_KEY`
-     - `SUPABASE_SERVICE_ROLE_KEY`
-     - `NEXT_PUBLIC_SUPABASE_URL` (same as `SUPABASE_URL`)
-     - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same as `SUPABASE_ANON_KEY`)
-
-3. **Deploy!**
-   - Click "Deploy"
-   - Wait for the build to complete
-   - Visit your new stats.store! 🎉
-
-## Step 3: Add Your First App
-
-1. **Go to your Supabase dashboard**
-2. **Navigate to Table Editor → apps**
-3. **Insert a new row:**
-
-   ```
-   name: Your App Name
-   bundle_identifier: com.yourcompany.yourapp
-   appcast_base_url: https://github.com/you/yourapp
-   ```
-
-4. **Update your app's Sparkle URL** (see README)
-
-## Custom Domain (Optional)
-
-Want to use your own domain instead of `*.vercel.app`?
-
-1. In Vercel, go to your project settings
-2. Navigate to "Domains"
-3. Add your custom domain
-4. Follow the DNS instructions
-
-## Troubleshooting
-
-### "Application not found" error
-
-- Double-check the bundle identifier in the apps table
-- Make sure it matches exactly (case-sensitive!)
-
-### Database connection errors
-
-- Verify all environment variables are set correctly
-- Check that your Supabase project is not paused
-
-### Build failures
-
-- Make sure you're using Node.js 24.15+ (24.x) or 26+
-- Check the Vercel build logs for specific errors
-
-## Updating Your Deployment
-
-When new features are released:
-
-1. **Sync your fork** (if you forked)
-
-   ```bash
-   git remote add upstream https://github.com/steipete/stats-store.git
-   git fetch upstream
-   git merge upstream/main
-   git push origin main
-   ```
-
-2. **Run new migrations** (if any)
-   - Run `supabase db push` again
-
-3. **Redeploy**
-   - Vercel will automatically redeploy when you push to main
-   - Or manually trigger a redeploy in the Vercel dashboard
-
-## Security Checklist
-
-- [ ] Keep your `service_role` key secret (never commit it!)
-- [ ] Enable Row Level Security (RLS) on all tables
-- [ ] Use strong passwords for Supabase
-- [ ] Consider enabling 2FA on all accounts
-- [ ] Regularly update dependencies
-
-## Need Help?
-
-- Check the [architecture docs](architecture.md) for technical details
-- Open an [issue on GitHub](https://github.com/steipete/stats-store/issues)
-- Tweet [@steipete](https://twitter.com/steipete)
+Apply pending database migrations when updating a self-hosted copy. Vercel builds from its connected branch automatically. Check the build logs for Node or dependency errors. If the dashboard cannot query the database, check the server credentials and project availability. For missing appcast requests, compare the registered names, bundle identifier and upstream URL with the client's actual request.
