@@ -2,7 +2,7 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Fraunces, Spline_Sans_Mono } from "next/font/google";
 import type React from "react";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider } from "next-themes";
 import { ThemeScript } from "./theme-script";
 import "./globals.css";
 

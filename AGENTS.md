@@ -26,4 +26,4 @@ SKIP_ENV_VALIDATION=true pnpm build
 
 Bootstrap databases with the numbered SQL files in `scripts/`, then apply `supabase/migrations/` in order. Preserve applied migration history; put fixes in new migrations. See docs/deployment.md.
 
-Keep user-visible changes under `## Unreleased` in CHANGELOG.md. Do not add changelog entries for behavior-preserving refactors. GitHub pushes to the deployed branch trigger Vercel automatically; no v0.dev editing step is required.
+Keep user-visible changes under `## Unreleased` in CHANGELOG.md. Do not add changelog entries for behavior-preserving refactors. GitHub pushes to the deployed branch trigger Vercel automatically.

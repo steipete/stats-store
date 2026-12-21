@@ -3,11 +3,6 @@
 /* Class-based dark mode (next-themes toggles .dark on <html>) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * stats.store design system — "Ink & Ember"
- * Warm near-black observatory canvas, hairline borders, ember accent,
- * phosphor-mint live signal. Fraunces for display, Spline Sans Mono for data.
- */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -168,10 +163,6 @@
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-
   .font-display {
     font-family: var(--font-display);
   }
@@ -202,7 +193,6 @@
     background-size: 160px 160px;
   }
 
-  /* Page-load reveal, staggered via .reveal-1..8 */
   .reveal {
     animation: reveal-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
@@ -212,35 +202,8 @@
   .reveal-2 {
     animation-delay: 0.12s;
   }
-  .reveal-3 {
-    animation-delay: 0.18s;
-  }
-  .reveal-4 {
-    animation-delay: 0.24s;
-  }
-  .reveal-5 {
-    animation-delay: 0.3s;
-  }
-  .reveal-6 {
-    animation-delay: 0.36s;
-  }
-  .reveal-7 {
-    animation-delay: 0.42s;
-  }
-  .reveal-8 {
-    animation-delay: 0.48s;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .reveal,
-    .reveal-1,
-    .reveal-2,
-    .reveal-3,
-    .reveal-4,
-    .reveal-5,
-    .reveal-6,
-    .reveal-7,
-    .reveal-8 {
+    .reveal {
       animation: none;
     }
   }

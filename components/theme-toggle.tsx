@@ -20,7 +20,6 @@ export function ThemeToggle() {
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
     >
-      {/* Render both icons until mounted to avoid a hydration mismatch */}
       {!mounted || resolvedTheme === "dark" ? (
         <SunIcon className="h-4 w-4" />
       ) : (
