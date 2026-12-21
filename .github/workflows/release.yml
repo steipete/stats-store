@@ -36,5 +36,5 @@ jobs:
       ci-check-events: '["push"]'
       source-archives: true
       test-command: >-
-        npx --yes --package=node@24.15.0 --package=pnpm@12.8.1
+        npx --yes --package=node@24.15.0 --package=pnpm@12.30.1
         --call 'bash scripts/verify-release.sh'
