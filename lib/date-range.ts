@@ -20,7 +20,7 @@ const rangeEndFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-export function startOfUtcDay(date: Date): Date {
+function startOfUtcDay(date: Date): Date {
   const result = new Date(date.getTime());
   result.setUTCHours(0, 0, 0, 0);
   return result;

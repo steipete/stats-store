@@ -19,7 +19,7 @@ interface DashboardFiltersProps {
 }
 
 export function DashboardFilters({
-  apps: initialApps,
+  apps,
   currentAppId,
   currentDateRange,
   appsError,
@@ -27,13 +27,11 @@ export function DashboardFilters({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const apps = initialApps || [];
-
   const derivedFrom = currentDateRange?.from || "";
   const derivedTo = currentDateRange?.to || derivedFrom;
 
-  const [fromValue, setFromValue] = useState(() => derivedFrom);
-  const [toValue, setToValue] = useState(() => derivedTo);
+  const [fromValue, setFromValue] = useState(derivedFrom);
+  const [toValue, setToValue] = useState(derivedTo);
 
   useEffect(() => {
     // eslint-disable-next-line react/set-state-in-effect -- Keep editable dates in sync with URL navigation.
@@ -51,22 +49,19 @@ export function DashboardFilters({
     router.push(`/?${newParams.toString()}`);
   };
 
-  const handleDateChange = (value: DateRangeInput | undefined) => {
-    const newParams = new URLSearchParams(searchParams.toString());
-    if (value?.from) {
-      newParams.set("from", value.from);
-      if (value.to) {
-        newParams.set("to", value.to);
-      } else {
-        // If only 'from' is selected, set 'to' to the same day for a single-day range
-        newParams.set("to", value.from);
-      }
+  function changeDates(from: string, to: string) {
+    setFromValue(from);
+    setToValue(to);
+    const params = new URLSearchParams(searchParams.toString());
+    if (from) {
+      params.set("from", from);
+      params.set("to", to);
     } else {
-      newParams.delete("from");
-      newParams.delete("to");
+      params.delete("from");
+      params.delete("to");
     }
-    router.push(`/?${newParams.toString()}`);
-  };
+    router.push(`/?${params}`);
+  }
 
   const commonInputBaseClasses =
     "w-full h-9 rounded-md bg-input text-foreground text-sm border border-input-border focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-colors duration-150 ease-in-out";
@@ -89,7 +84,7 @@ export function DashboardFilters({
     }
 
     const selectValue = currentAppId || "all";
-    const options = [{ id: "all", name: "All Apps" }, ...apps];
+    const options = [{ id: "all", name: "All Apps" }, ...(apps ?? [])];
 
     return (
       <div
@@ -131,18 +126,8 @@ export function DashboardFilters({
             className="w-full bg-transparent text-foreground focus:outline-none"
             value={fromValue}
             onChange={(e) => {
-              const nextFrom = e.target.value;
-              if (!nextFrom) {
-                setFromValue("");
-                setToValue("");
-                handleDateChange(undefined);
-                return;
-              }
-
-              const nextTo = toValue || nextFrom;
-              setFromValue(nextFrom);
-              setToValue(nextTo);
-              handleDateChange({ from: nextFrom, to: nextTo });
+              const from = e.target.value;
+              changeDates(from, from ? toValue || from : "");
             }}
           />
         </div>
@@ -159,23 +144,8 @@ export function DashboardFilters({
             className="w-full bg-transparent text-foreground focus:outline-none"
             value={toValue}
             onChange={(e) => {
-              const nextTo = e.target.value;
-              if (!nextTo) {
-                if (!fromValue) {
-                  setFromValue("");
-                  setToValue("");
-                  handleDateChange(undefined);
-                  return;
-                }
-                setToValue(fromValue);
-                handleDateChange({ from: fromValue, to: fromValue });
-                return;
-              }
-
-              const nextFrom = fromValue || nextTo;
-              setFromValue(nextFrom);
-              setToValue(nextTo);
-              handleDateChange({ from: nextFrom, to: nextTo });
+              const to = e.target.value;
+              changeDates(fromValue || to, to || fromValue);
             }}
           />
         </div>
