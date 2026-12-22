@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Show a reset link for invalid dashboard filters instead of loading unfiltered statistics. Wrap chart date labels on narrow screens.
+- Reject blank or repeated appcast identifiers before falling back to a different app, and reject whitespace-only bundle identifiers on direct ingest.
+- Update Supabase JS, Oxfmt and Oxlint while retaining the supported Node.js range.
+
 ## 0.1.4 - 2026-12-21
 
 **Highlights:** Count reports on the correct UTC day across midnight, block unsafe HTML in Sparkle feeds, enforce 24-hour realtime event retention, and fix security issues in build and test tools.

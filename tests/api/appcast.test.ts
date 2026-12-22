@@ -101,6 +101,28 @@ describe("Sparkle identification and profile", () => {
     );
   });
 
+  it.each([
+    "bundleIdentifier=",
+    "bundleIdentifier=%20",
+    "bundleIdentifier",
+    "appName=",
+    "appName=%09",
+    "appName",
+    "appName=One&appName=Two",
+  ])(
+    "rejects ambiguous or blank identifiers before falling back to a User-Agent: %s",
+    async (query) => {
+      const response = await request(stable, query, "Fixture/2.0 Sparkle/2.0");
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: expect.stringContaining(query.split("=")[0]),
+      });
+      expect(registry.select).not.toHaveBeenCalled();
+      expect(registry.insert).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
   it("uses bundle identification and the legacy display version ahead of the user agent", async () => {
     const response = await request(
       stable,

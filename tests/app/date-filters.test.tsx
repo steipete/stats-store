@@ -13,6 +13,19 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.unstubAllEnvs());
 
 describe("dashboard calendar and app filters", () => {
+  for (const key of ["app", "from", "to"]) {
+    it.each([[""], ["  "], ["bogus"], [["", "other"]]])(
+      "rejects invalid " + key + " %j before querying",
+      async (value) => {
+        const page = await Page({ searchParams: Promise.resolve({ [key]: value }) });
+        render(page);
+        expect(screen.getByRole("alert")).toHaveTextContent("Invalid dashboard filter");
+        expect(screen.getByRole("link", { name: "Reset filters" })).toHaveAttribute("href", "/");
+        expect(createSupabaseServerClient).not.toHaveBeenCalled();
+      },
+    );
+  }
+
   it("passes UTC day boundaries to inclusive-day RPCs", async () => {
     vi.stubEnv("TZ", "America/Los_Angeles");
     const client = createMockSupabaseClient();

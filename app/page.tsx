@@ -54,10 +54,32 @@ export default async function DashboardPage({
 }) {
   const params = await searchParams;
   const selectedAppId = normalizeAppId(params?.app);
-  const dateRange = normalizeDateRange({
-    from: parseDateParameter(params?.from),
-    to: parseDateParameter(params?.to),
-  });
+  const from = parseDateParameter(params?.from);
+  const to = parseDateParameter(params?.to);
+  const invalidApp = params?.app !== undefined && params.app !== "all" && selectedAppId === "all";
+  const invalidDate = (params?.from !== undefined && !from) || (params?.to !== undefined && !to);
+  if (invalidApp || invalidDate) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-10">
+        <Wordmark />
+        <section role="alert" className="mt-12 rounded-lg border border-border bg-card p-6">
+          <h1 className="font-display text-2xl text-foreground">Invalid dashboard filter</h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {invalidApp
+              ? "Use a single app UUID or omit the app filter to see all apps."
+              : "Use one ISO date for each date filter, such as 2026-01-31. Omit any unused date filter."}
+          </p>
+          <a
+            href="/"
+            className="mt-5 inline-block text-sm text-primary underline underline-offset-4"
+          >
+            Reset filters
+          </a>
+        </section>
+      </main>
+    );
+  }
+  const dateRange = normalizeDateRange({ from, to });
   const data = await getDashboardData(selectedAppId, dateRange);
   const rangeLabel = formatDateRange(dateRange);
 

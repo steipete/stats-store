@@ -64,9 +64,9 @@ it("converts each aggregate into the chart labels and numeric series the dashboa
   expect(data.reports_timeseries.every((row) => row.Reports === 0)).toBe(true);
 });
 
-it("renders real results and the empty version panel for invalid date filters", async () => {
+it("renders real results and the empty version panel with the default date range", async () => {
   vi.mocked(createSupabaseServerClient).mockReturnValue(createMockSupabaseClient());
-  render(await Page({ searchParams: Promise.resolve({ from: "invalid", to: "invalid" }) }));
+  render(await Page({}));
   expect(screen.getByRole("cell", { name: "Macmini9,1" })).toBeInTheDocument();
   expect(screen.getByText("2.0.0")).toBeInTheDocument();
   expect(screen.getByText("No data for selected period.")).toBeInTheDocument();

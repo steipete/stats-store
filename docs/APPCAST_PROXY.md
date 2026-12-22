@@ -87,7 +87,7 @@ The registry lookup tries the bundle identifier, then the explicit app name, the
 
 ## Troubleshooting
 
-- **400** means there was no usable identifier. Preserve the Sparkle User-Agent when using custom networking.
+- **400** means there was no usable identifier or a supplied `bundleIdentifier` or `appName` was blank or repeated. Omit unused identifiers to allow User-Agent lookup. Preserve the Sparkle User-Agent when using custom networking.
 - **404** means the app is unknown or has no upstream URL. Check the registered `display_name`, `name` and `appcast_base_url`.
 - **500** indicates a registry or transport error.
 - **502** means the upstream returned a non-success status or unsupported content.

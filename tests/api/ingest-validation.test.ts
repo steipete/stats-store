@@ -166,12 +166,15 @@ describe("direct reports", () => {
     );
   });
 
-  it("rejects a missing bundle identifier", async () => {
-    const response = await submit({});
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Missing bundleIdentifier" });
-    expect(mocks.from).not.toHaveBeenCalled();
-  });
+  it.each([undefined, "", "  "])(
+    "rejects a missing or blank bundle identifier: %j",
+    async (bundleIdentifier) => {
+      const response = await submit({ bundleIdentifier });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "Missing bundleIdentifier" });
+      expect(mocks.from).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects malformed JSON before looking up the app", async () => {
     const response = await POST(

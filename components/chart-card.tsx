@@ -31,7 +31,7 @@ export function ChartCard({
         className,
       )}
     >
-      <header className="flex items-baseline justify-between gap-3">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-[11px] font-medium uppercase tracking-[0.22em] text-foreground">
           <span aria-hidden className="mr-2 text-primary">
             {num}
@@ -39,7 +39,7 @@ export function ChartCard({
           {title}
         </h2>
         {note ? (
-          <span className="shrink-0 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
             {note}
           </span>
         ) : null}
