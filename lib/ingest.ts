@@ -12,7 +12,11 @@ export function parseIngestPayload(value: unknown) {
   }
 
   const payload = value as Record<string, unknown>;
-  if (!payload.bundleIdentifier) return invalidPayload("Missing bundleIdentifier");
+  if (
+    payload.bundleIdentifier == null ||
+    (typeof payload.bundleIdentifier === "string" && !payload.bundleIdentifier.trim())
+  )
+    return invalidPayload("Missing bundleIdentifier");
   if (typeof payload.bundleIdentifier !== "string")
     return invalidPayload("Invalid bundleIdentifier");
 

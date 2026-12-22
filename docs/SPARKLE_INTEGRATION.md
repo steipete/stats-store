@@ -21,7 +21,7 @@ curl -i http://localhost:3000/api/v1/ingest \
   }'
 ```
 
-Only `bundleIdentifier` is required. Use a non-empty string matching the registry exactly. Optional text fields accept strings or null. CPU codes `"16777228"` and `"16777223"` map to arm64 and x86_64. Core count and memory accept non-negative integers or decimal integer strings up to 2,147,483,647. Empty, omitted and null values are stored as absent.
+Only `bundleIdentifier` is required. Use a non-blank string matching the registry exactly. Optional text fields accept strings or null. CPU codes `"16777228"` and `"16777223"` map to arm64 and x86_64. Core count and memory accept non-negative integers or decimal integer strings up to 2,147,483,647. Empty, omitted and null values are stored as absent.
 
 By default, the server uses the first forwarded IP address, falling back to the real IP header or a shared unknown value. A supplied `ip` string takes precedence. Only the digest derived from that value and the UTC receipt date is stored. The day is fixed before reading the request body and querying the registry. See the [privacy and storage notes](architecture.md) before sending real data.
 

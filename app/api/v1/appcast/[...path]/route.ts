@@ -38,9 +38,16 @@ export async function GET(
   try {
     const receivedAt = new Date();
     const appcastPath = (await params).path.join("/");
+    const { searchParams } = request.nextUrl;
+    for (const key of ["bundleIdentifier", "appName"]) {
+      const values = searchParams.getAll(key);
+      if (values.length > 1 || (values.length === 1 && !values[0].trim())) {
+        return NextResponse.json({ error: `Expected one non-blank ${key}` }, { status: 400 });
+      }
+    }
     const parsedUA = parseSparkleUserAgent(request.headers.get("user-agent"));
     const sparkleParams = Object.fromEntries(
-      queryKeys.map((key) => [key, request.nextUrl.searchParams.get(key) || undefined]),
+      queryKeys.map((key) => [key, searchParams.get(key) || undefined]),
     ) as SparkleQueryParams;
     const appVersion =
       sparkleParams.appVersion ||
