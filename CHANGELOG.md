@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.5 - 2026-12-22
+
+**Highlights:** Prevent invalid dashboard filters from showing all statistics, keep malformed appcast requests from counting toward the wrong app, and wrap chart dates on narrow screens.
+
 - Show a reset link for invalid dashboard filters instead of loading unfiltered statistics. Wrap chart date labels on narrow screens.
 - Reject blank or repeated appcast identifiers before falling back to a different app, and reject whitespace-only bundle identifiers on direct ingest.
 - Update Supabase JS, Oxfmt and Oxlint while retaining the supported Node.js range.
